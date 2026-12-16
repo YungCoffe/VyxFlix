@@ -1,0 +1,2 @@
+# Use NEXTJS_ENV=development para selecionar .env.development durante `npm run preview:cf`.
+NEXTJS_ENV=development
