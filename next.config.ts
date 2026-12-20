@@ -39,6 +39,8 @@ const embedFrameHosts = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Allow the sandbox preview host to load Next.js dev resources in-browser.
+  allowedDevOrigins: ['127.0.0.1', 'localhost', '3107-i8lfkhhndl52exr3ulycd-85a6fc15.us7.manus.computer'],
   compress: true,
   reactStrictMode: false,
   turbopack: {

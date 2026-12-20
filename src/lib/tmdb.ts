@@ -175,13 +175,13 @@ export function topRatedTv(page = 1) {
 
 export function movieDetail(id: number) {
   return tmdbFetch<any>(`/movie/${id}`, {
-    query: { append_to_response: 'credits,recommendations,similar,images,videos,watch/providers,release_dates' },
+    query: { append_to_response: 'credits,recommendations,similar,images,videos,release_dates' },
   })
 }
 
 export function tvDetail(id: number) {
   return tmdbFetch<any>(`/tv/${id}`, {
-    query: { append_to_response: 'credits,recommendations,similar,images,videos,watch/providers,content_ratings,external_ids' },
+    query: { append_to_response: 'credits,recommendations,similar,images,videos,content_ratings,external_ids' },
   })
 }
 

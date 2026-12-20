@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { checkDiscordPremiumRole, discordAuthEnabled, discordPremiumEnabled, getAuthenticatedDiscordUser } from '@/lib/discord-auth'
+import { withErrors } from '@/lib/api'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export const GET = withErrors(async () => {
   const authEnabled = discordAuthEnabled()
   const premiumEnabled = discordPremiumEnabled()
   const user = authEnabled ? await getAuthenticatedDiscordUser() : null
@@ -38,4 +39,4 @@ export async function GET() {
     premium: entitlement.premium,
     verified: entitlement.verified,
   }, { headers: { 'Cache-Control': 'no-store' } })
-}
+})

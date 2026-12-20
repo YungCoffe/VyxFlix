@@ -10,6 +10,7 @@ import { useUIStore } from '@/lib/store'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { revealChildren, crossfadeIn } from '@/lib/motion'
+import { useLanguage } from '@/lib/i18n'
 
 export interface HeroSlide {
   id: number
@@ -29,17 +30,33 @@ interface HeroBannerProps {
 }
 
 export function HeroBanner({ slides }: HeroBannerProps) {
+  const { t } = useLanguage()
   const [idx, setIdx] = useState(0)
+  const [autoEffectsEnabled, setAutoEffectsEnabled] = useState(false)
   const openPlayer = useUIStore(s => s.openPlayer)
   const openTitleDetail = useUIStore(s => s.openTitleDetail)
   const contentRef = useRef<HTMLDivElement>(null)
 
-  // Auto-advance every 10s
+  // Keep the hero still on touch devices and for users who request reduced motion.
   useEffect(() => {
-    if (slides.length <= 1) return
-    const t = setInterval(() => setIdx(i => (i + 1) % slides.length), 10000)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const coarsePointer = window.matchMedia('(pointer: coarse)')
+    const update = () => setAutoEffectsEnabled(!reducedMotion.matches && !coarsePointer.matches)
+    update()
+    reducedMotion.addEventListener('change', update)
+    coarsePointer.addEventListener('change', update)
+    return () => {
+      reducedMotion.removeEventListener('change', update)
+      coarsePointer.removeEventListener('change', update)
+    }
+  }, [])
+
+  // Auto-advance only when motion is appropriate; leave time to read each slide.
+  useEffect(() => {
+    if (slides.length <= 1 || !autoEffectsEnabled) return
+    const t = setInterval(() => setIdx(i => (i + 1) % slides.length), 15000)
     return () => clearInterval(t)
-  }, [slides.length])
+  }, [slides.length, autoEffectsEnabled])
 
   // Entrance + per-slide re-entrance choreography
   useEffect(() => {
@@ -58,7 +75,7 @@ export function HeroBanner({ slides }: HeroBannerProps) {
       className="relative h-[78vh] min-h-[480px] max-h-[900px] w-full overflow-hidden scroll-mt-[68px]"
     >
       {/* Video + backdrop - child component owns video display state, remounts per slide */}
-      <HeroBackdrop key={idx} slide={slide} />
+      <HeroBackdrop key={idx} slide={slide} allowAutoplay={autoEffectsEnabled} />
 
       {/* Scrim gradients for readability */}
       <div className="absolute inset-0 scrim-left pointer-events-none" />
@@ -74,10 +91,10 @@ export function HeroBanner({ slides }: HeroBannerProps) {
           <div className="flex items-center gap-2 mb-4">
             <Badge className="bg-primary/90 text-primary-foreground border-0 hover:bg-primary">
               <Star className="size-3 fill-primary-foreground mr-1" />
-              Em destaque
+              {t('Em destaque')}
             </Badge>
             <Badge variant="outline" className="bg-black/50 backdrop-blur-md border-white/20 text-white">
-              {slide.type === 'movie' ? 'Filme' : 'Série'}
+              {slide.type === 'movie' ? t('Filme') : t('Série')}
             </Badge>
             {slide.rating > 0 && (
               <Badge variant="outline" className="bg-black/50 backdrop-blur-md border-white/20 text-white">
@@ -111,7 +128,7 @@ export function HeroBanner({ slides }: HeroBannerProps) {
               onClick={() => openPlayer({ type: slide.type, id: slide.id })}
             >
               <Play className="size-5 fill-primary-foreground mr-2" />
-              Assistir agora
+              {t('Assistir agora')}
             </Button>
             <Button
               size="lg"
@@ -120,7 +137,7 @@ export function HeroBanner({ slides }: HeroBannerProps) {
               onClick={() => openTitleDetail(slide.type, slide.id)}
             >
               <Info className="size-5 mr-2" />
-              Mais informações
+              {t('Mais informações')}
             </Button>
             {/* Add to Watchlist */}
             <HeroWatchlistButton slide={slide} />
@@ -135,9 +152,14 @@ export function HeroBanner({ slides }: HeroBannerProps) {
                   onClick={() => setIdx(i)}
                   className="relative h-0.5 w-8 rounded-full bg-white/20 overflow-hidden"
                   aria-label={`Ir para o destaque ${i + 1}`}
+                  aria-pressed={i === idx}
                 >
                   {i === idx && (
-                    <span key={idx} className="absolute inset-0 origin-left bg-primary animate-slide-progress" />
+                    <span
+                      key={idx}
+                      className={cn('absolute inset-0 origin-left bg-primary', autoEffectsEnabled ? 'animate-slide-progress' : 'scale-x-100')}
+                      style={{ animationDuration: '15s' }}
+                    />
                   )}
                 </button>
               ))}
@@ -153,7 +175,7 @@ export function HeroBanner({ slides }: HeroBannerProps) {
  * Hero backdrop with optional video trailer. Owns its own showVideo + muted state.
  * Remounts via key when the slide changes, so state resets cleanly.
  */
-function HeroBackdrop({ slide }: { slide: HeroSlide }) {
+function HeroBackdrop({ slide, allowAutoplay }: { slide: HeroSlide; allowAutoplay: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [showVideo, setShowVideo] = useState(false)
   const [muted, setMuted] = useState(true)
@@ -164,12 +186,12 @@ function HeroBackdrop({ slide }: { slide: HeroSlide }) {
     if (wrapRef.current) crossfadeIn(wrapRef.current)
   }, [])
 
-  // Show video after 3s if trailer is available
+  // Delay trailer loading to reduce unnecessary autoplay and bandwidth use.
   useEffect(() => {
-    if (!slide.trailerKey) return
-    const t = setTimeout(() => setShowVideo(true), 3000)
+    if (!slide.trailerKey || !allowAutoplay) return
+    const t = setTimeout(() => setShowVideo(true), 8000)
     return () => clearTimeout(t)
-  }, [slide.trailerKey])
+  }, [slide.trailerKey, allowAutoplay])
 
   return (
     <div ref={wrapRef} className="absolute inset-0">
@@ -183,7 +205,8 @@ function HeroBackdrop({ slide }: { slide: HeroSlide }) {
             priority
             sizes="100vw"
             className={cn(
-              'object-cover animate-ken-burns transition-opacity duration-200',
+              'object-cover transition-opacity duration-200',
+              allowAutoplay && 'animate-ken-burns',
               loaded ? 'opacity-100' : 'opacity-0'
             )}
             onLoad={() => setLoaded(true)}
@@ -240,6 +263,7 @@ export function HeroSkeleton() {
 
 /** Add-to-watchlist button for hero banner slides */
 function HeroWatchlistButton({ slide }: { slide: HeroSlide }) {
+  const { t } = useLanguage()
   const qc = useQueryClient()
   const watchlistIds = useUIStore(s => s.watchlistIds)
   const setWatchlistIds = useUIStore(s => s.setWatchlistIds)
@@ -261,7 +285,7 @@ function HeroWatchlistButton({ slide }: { slide: HeroSlide }) {
         }
       )
       if (res.ok) {
-        toast.success(wasInList ? 'Removed from watchlist' : 'Added to watchlist')
+        toast.success(t(wasInList ? 'Removed from watchlist' : 'Added to watchlist'))
         const next = new Set(watchlistIds)
         if (wasInList) next.delete(key)
         else next.add(key)
@@ -270,7 +294,7 @@ function HeroWatchlistButton({ slide }: { slide: HeroSlide }) {
         qc.invalidateQueries({ queryKey: ['home'] })
       }
     } catch {
-      toast.error('Failed to update watchlist')
+      toast.error(t('Failed to update watchlist'))
     }
   }
 
@@ -283,7 +307,7 @@ function HeroWatchlistButton({ slide }: { slide: HeroSlide }) {
         inList ? 'bg-primary/90 text-primary-foreground hover:bg-primary' : 'bg-black/60 text-white hover:bg-black/80'
       )}
       onClick={toggle}
-      aria-label={inList ? 'Remove from watchlist' : 'Add to watchlist'}
+      aria-label={t(inList ? 'Remove from watchlist' : 'Add to watchlist')}
     >
       <div className="relative size-5">
         <Plus className={cn('size-5 absolute inset-0 transition-all duration-200', inList ? 'opacity-0 rotate-90 scale-0' : 'opacity-100 rotate-0 scale-100')} />

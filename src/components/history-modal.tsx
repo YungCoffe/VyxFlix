@@ -73,28 +73,28 @@ export function HistoryModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent showCloseButton={false} className="max-w-3xl w-[95vw] h-[85vh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-3xl flex flex-col">
+      <DialogContent showCloseButton={false} className="max-w-3xl w-[calc(100vw-1rem)] sm:w-[95vw] h-[85dvh] max-h-[85dvh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-2xl sm:rounded-3xl flex flex-col">
         <DialogTitle className="sr-only">Histórico de reprodução</DialogTitle>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="px-3 sm:px-6 py-3 sm:py-4 border-b border-border/60 flex flex-wrap items-center gap-x-2 gap-y-2 shrink-0">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <History className="size-5 text-primary" />
-            <h2 className="text-h4 font-semibold">Histórico</h2>
+            <h2 className="text-base sm:text-h4 font-semibold leading-tight">Histórico</h2>
             <Badge variant="secondary" className="rounded-full">{items.length}</Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
             {items.length > 0 && (
               <Button size="sm" variant="ghost" className="rounded-full text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={clearAll}>
                 Limpar tudo
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
+            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)} aria-label="Fechar histórico">
               <X className="size-5" />
             </Button>
           </div>
         </div>
         {/* Content */}
-        <div ref={contentRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4">
+        <div ref={contentRef} className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4">
           {isLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -210,11 +210,11 @@ function HistoryCard({ item, onPlay, onRemove, onMarkWatched }: {
           <p className="text-[10px] text-emerald-500/70 mt-1">Concluído</p>
         )}
       </div>
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
         {!item.finished ? (
           <button
             onClick={onMarkWatched}
-            className="size-8 rounded-full hover:bg-emerald-500/10 flex items-center justify-center text-muted-foreground hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="size-8 [@media(hover:none)]:size-10 rounded-full hover:bg-emerald-500/10 flex items-center justify-center text-muted-foreground hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Marcar como assistido"
             title="Marcar como assistido"
           >
@@ -223,7 +223,7 @@ function HistoryCard({ item, onPlay, onRemove, onMarkWatched }: {
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); onPlay() }}
-            className="size-8 rounded-full hover:bg-primary/10 flex items-center justify-center text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="size-8 [@media(hover:none)]:size-10 rounded-full hover:bg-primary/10 flex items-center justify-center text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Assistir novamente"
             title="Assistir novamente"
           >
@@ -232,7 +232,7 @@ function HistoryCard({ item, onPlay, onRemove, onMarkWatched }: {
         )}
         <button
           onClick={onRemove}
-          className="size-8 rounded-full hover:bg-destructive/10 flex items-center justify-center text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-8 [@media(hover:none)]:size-10 rounded-full hover:bg-destructive/10 flex items-center justify-center text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Remover"
           title="Remover do histórico"
         >

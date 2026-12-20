@@ -6,14 +6,15 @@ A configuração recomendada para esta versão é **Cloudflare Workers Free** pa
 
 - Cloudflare Workers Free: até **100.000 requisições dinâmicas por dia** e **10 ms de CPU por invocação**; os arquivos estáticos não consomem a cota de invocações do Worker. Se a cota for ultrapassada, a aplicação pode deixar de responder até o limite diário reiniciar. Veja os [limites oficiais do Workers](https://developers.cloudflare.com/workers/platform/limits/) e o [preço do plano Free](https://developers.cloudflare.com/workers/platform/pricing/).
 - Neon Free: **100 CU-horas por projeto/mês**, **1 GB de banco por projeto** e **5 GB de transferência de rede por projeto/mês**. O banco suspende o compute quando atinge os limites gratuitos até o próximo período; ele também entra em suspensão após inatividade, então a primeira consulta pode demorar mais. O plano é permanente e não exige cartão, segundo a [página oficial de preços do Neon](https://neon.com/pricing).
-- A [Vercel Hobby](https://vercel.com/legal/terms) foi deixada como alternativa: seus termos limitam esse plano a uso pessoal ou não comercial. Para oferecer Premium pago, prefira esta configuração ou um plano pago da Vercel.
-- Os termos da Cloudflare proíbem processar/coletar dados de cartão em propriedades que recebam serviços gratuitos. Este projeto não recebe pagamentos nem dados de cartão; mantenha checkout e cobrança fora do VyxFlix, como no fluxo externo do Discord.
+- O cargo Premium desta configuração é gratuito. O uso declarado da API TMDB é não comercial; confira as regras do provedor se o modelo mudar.
+- Este projeto não recebe pagamentos nem dados de cartão. Não acrescente processamento ou coleta de cartões ao site hospedado no Cloudflare Free.
 
 ## O que o usuário recebe
 
 - **Grátis:** navegação pública e reprodução pelo player principal VidLink, sem precisar entrar no Discord.
 - **Premium:** com o cargo Premium confirmado no servidor Discord, desbloqueia os outros players ativos e recursos de fonte pessoal/serviços Debrid disponíveis no projeto.
 - O VyxFlix não injeta anúncios. Players externos podem mostrar publicidade própria, controlada pelo provedor do player.
+- A interface tem seletor de português e inglês nas telas principais, e o catálogo permite filtrar pelo idioma original. Áudio e legendas dependem dos controles e das faixas disponibilizadas pelo player externo; o filtro do catálogo não seleciona o áudio.
 
 ## 1. Criar o banco PostgreSQL
 
@@ -67,7 +68,15 @@ npx wrangler login
 npm run deploy:cf
 ```
 
-O endereço `*.workers.dev` será mostrado no resultado do deploy. Depois, ajuste `DISCORD_REDIRECT_URI` para `https://SEU-WORKER.workers.dev/api/auth/discord/callback`, cadastre exatamente a mesma URL no Discord Developer Portal e publique novamente. Se usar domínio próprio, substitua o endereço nos dois lugares.
+O Worker existente fica publicado em `*.workers.dev`. Para ter um endereço gratuito sem o subdomínio da conta, o projeto Pages `vyxflix` usa `cloudflare-pages/_worker.js`, com um Service binding chamado `VYXFLIX` apontando para o Worker `vyxflix`. O endereço público é **https://vyxflix.pages.dev**. O Pages encaminha as requisições ao Worker existente; não é preciso alterar os outros Workers da conta. Alterações no binding do Pages exigem novo deploy do Pages.
+
+Configure `DISCORD_REDIRECT_URI` no Worker como `https://vyxflix.pages.dev/api/auth/discord/callback` e cadastre exatamente essa URL no Discord Developer Portal. O início do login por um domínio diferente redireciona para o domínio do callback, para manter o cookie de segurança no mesmo endereço. Para outro domínio público, ajuste a variável e o callback autorizado no Discord em conjunto.
+
+### Bot existente
+
+O `cloudflare-gateway/worker.mjs` mantém a conexão Gateway do mesmo bot usando um Durable Object e o segredo `DISCORD_BOT_TOKEN` do Worker. O cron a cada dois minutos e alarmes ajudam na recuperação após reinícios; a configuração não oferece comandos nem respostas automáticas. Não publique o token no código ou em arquivos de ambiente compartilhados. Depois de implantar, confirme o status do bot no Discord.
+
+O plano Cloudflare Free tem cotas diárias compartilhadas: Durable Objects incluem 100.000 requisições e 13.000 GB-segundos por dia. Um objeto com alocação de 128 MiB ativo continuamente pode consumir aproximadamente 10.800 GB-segundos/dia. Ao atingir a cota, o serviço pode parar até a próxima redefinição; consulte os [limites oficiais](https://developers.cloudflare.com/durable-objects/platform/pricing/). Isso não ativa um plano pago automaticamente.
 
 ## 5. Variáveis necessárias
 
@@ -79,7 +88,7 @@ O endereço `*.workers.dev` será mostrado no resultado do deploy. Depois, ajust
 | `ENCRYPTION_KEY` | Chave de 32 bytes para credenciais armazenadas; gere com `openssl rand -hex 32`. |
 | `DISCORD_CLIENT_ID` | ID da aplicação OAuth do Discord. |
 | `DISCORD_CLIENT_SECRET` | Secret OAuth do Discord. |
-| `DISCORD_REDIRECT_URI` | Callback HTTPS exata do Worker. |
+| `DISCORD_REDIRECT_URI` | Callback HTTPS pública exata, por exemplo `https://vyxflix.pages.dev/api/auth/discord/callback`. |
 | `APP_SESSION_SECRET` | Segredo de sessão; gere com `openssl rand -hex 32`. |
 | `DISCORD_BOT_TOKEN` | Token do bot para consultar membros do servidor. |
 | `DISCORD_GUILD_ID` | ID do servidor Discord. |

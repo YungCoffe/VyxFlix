@@ -3,9 +3,8 @@
 import { useUIStore } from '@/lib/store'
 import { useQuery } from '@tanstack/react-query'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { X, Server, Shield, Loader2, AlertTriangle, SkipForward, ListVideo, ChevronDown, KeyRound, ExternalLink, Clock, Play, Sparkles, Keyboard, RotateCcw, RotateCw } from 'lucide-react'
+import { X, Shield, Loader2, AlertTriangle, SkipForward, ListVideo, ChevronDown, KeyRound, ExternalLink, Clock, Play, Keyboard, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -13,6 +12,8 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { getSandboxAttribute } from '@/lib/sources'
 import { useProgressTracking } from '@/lib/use-progress-tracking'
+import { useLanguage } from '@/lib/i18n'
+import { formatLanguageName } from '@/lib/language-label'
 
 interface Source {
   key: string
@@ -32,6 +33,7 @@ interface WatchData {
   title: string
   type: 'movie' | 'tv'
   tmdbId: number
+  originalLanguage?: string
   imdbId?: string
   season?: number
   episode?: number
@@ -46,15 +48,23 @@ interface WatchData {
 
 export function PlayerOverlay() {
   const player = useUIStore(s => s.player)
+  if (!player) return null
+  return <PlayerOverlayContent key={`${player.type}:${player.id}`} player={player} />
+}
+
+function PlayerOverlayContent({ player }: {
+  player: { type: 'movie' | 'tv'; id: number; season?: number; episode?: number }
+}) {
+  const { t, language } = useLanguage()
   const closePlayer = useUIStore(s => s.closePlayer)
   const [selectedSourceKey, setSelectedSourceKey] = useState<string | null>(null)
-  const [showSourceList, setShowSourceList] = useState(true)
+  const attemptedSourceKeys = useRef<Set<string>>(new Set())
+  const [sourcesExhausted, setSourcesExhausted] = useState(false)
   const [season, setSeason] = useState(player?.season ?? 1)
   const [episode, setEpisode] = useState(player?.episode ?? 1)
 
   // Escape to close + lock body scroll while open
   useEffect(() => {
-    if (!player) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -72,16 +82,8 @@ export function PlayerOverlay() {
   const [resolvedStream, setResolvedStream] = useState<string | null>(null)
   const [resolving, setResolving] = useState(false)
   const [resolveError, setResolveError] = useState<string | null>(null)
-
-  // Reset when player target changes
-  useEffect(() => {
-    setSelectedSourceKey(null)
-    setResolvedStream(null)
-    setResolveError(null)
-    setTorrentResults(null)
-    setSeason(player?.season ?? 1)
-    setEpisode(player?.episode ?? 1)
-  }, [player?.type, player?.id])
+  const [torrentResults, setTorrentResults] = useState<any[] | null>(null)
+  const [resolvingTorrent, setResolvingTorrent] = useState<string | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery<WatchData, Error>({
     queryKey: ['watch', player?.type, player?.id, season, episode],
@@ -94,9 +96,10 @@ export function PlayerOverlay() {
       const res = await fetch(`/api/watch/${player!.type}/${player!.id}?${params}`)
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}))
-        const apiError = new Error(payload.error || 'Não foi possível carregar as fontes.') as Error & { code?: string; status?: number }
+        const apiError = new Error(payload.error || 'Não foi possível carregar as fontes.') as Error & { code?: string; status?: number; verificationState?: string }
         apiError.code = payload.code
         apiError.status = res.status
+        apiError.verificationState = payload.verificationState
         throw apiError
       }
       return res.json()
@@ -105,21 +108,43 @@ export function PlayerOverlay() {
     staleTime: 60_000,
   })
 
-  // Auto-select first source when data arrives
+  // Use the first enabled embed source in the existing recommendation order.
+  // Configured scraper/Debrid sources remain the fallback only when no embed exists.
   useEffect(() => {
-    if (data && data.sources.length > 0 && !selectedSourceKey) {
-      // Prefer embed sources first (immediate playback)
-      const firstEmbed = data.sources.find(s => s.tier === 'embed' && s.url)
-      setSelectedSourceKey((firstEmbed ?? data.sources[0]).key)
+    if (!data) return
+    if (selectedSourceKey && data.sources.some(source => source.key === selectedSourceKey)) return
+
+    const embedSources = data.sources.filter(source => source.tier === 'embed' && source.url)
+    const nextSource = embedSources.find(source => !attemptedSourceKeys.current.has(source.key))
+      ?? (embedSources.length === 0 ? data.sources.find(source => !attemptedSourceKeys.current.has(source.key)) : undefined)
+
+    if (nextSource) {
+      setSelectedSourceKey(nextSource.key)
+      setSourcesExhausted(false)
+    } else if (embedSources.length > 0) {
+      setSelectedSourceKey(null)
+      setSourcesExhausted(true)
     }
   }, [data, selectedSourceKey])
 
   const selectedSource = data?.sources.find(s => s.key === selectedSourceKey) ?? null
 
-  // Resolve debrid/scraper source to a direct stream URL
-  const [torrentResults, setTorrentResults] = useState<any[] | null>(null)
-  const [resolvingTorrent, setResolvingTorrent] = useState<string | null>(null)
+  const handleEmbedUnavailable = useCallback((sourceKey: string) => {
+    attemptedSourceKeys.current.add(sourceKey)
+    const nextSource = data?.sources.find(source =>
+      source.tier === 'embed' && source.url && !attemptedSourceKeys.current.has(source.key)
+    )
 
+    if (nextSource) {
+      setSelectedSourceKey(nextSource.key)
+      setSourcesExhausted(false)
+    } else {
+      setSelectedSourceKey(null)
+      setSourcesExhausted(true)
+    }
+  }, [data])
+
+  // Resolve debrid/scraper source to a direct stream URL
   const resolveSource = useCallback(async (source: Source) => {
     if (source.tier === 'debrid') {
       setResolving(true)
@@ -154,7 +179,7 @@ export function PlayerOverlay() {
       setResolveError('Scraper endpoints require manual configuration. Coming soon.')
       toast.info('A integração com scraper estará disponível em breve. Por enquanto, use fontes incorporadas ou Debrid.')
     }
-  }, [data])
+  }, [data, setTorrentResults])
 
   // Pick a specific torrent and resolve it via the debrid provider
   const pickTorrent = useCallback(async (torrent: any) => {
@@ -185,15 +210,13 @@ export function PlayerOverlay() {
     } finally {
       setResolvingTorrent(null)
     }
-  }, [selectedSource])
+  }, [selectedSource, setTorrentResults])
 
   // Auto-resolve when a debrid source is selected
   useEffect(() => {
     if (selectedSource?.tier === 'debrid' && !resolvedStream && !resolving && !resolveError && !torrentResults) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Debrid playback starts its configured search when selected.
       resolveSource(selectedSource)
-    }
-    if (selectedSource?.tier === 'embed' && selectedSource.url) {
-      setResolvedStream(null) // embeds play in iframe
     }
   }, [selectedSource, resolvedStream, resolving, resolveError, torrentResults, resolveSource])
 
@@ -241,36 +264,52 @@ export function PlayerOverlay() {
     return null
   }, [pType, tvSeasonData, season, episode])
 
-  const playNextEpisode = useCallback(() => {
-    if (!nextEpisode) return
-    setSeason(nextEpisode.season)
-    setEpisode(nextEpisode.episode)
+  const resetEpisodePlayback = () => {
+    attemptedSourceKeys.current.clear()
     setSelectedSourceKey(null)
+    setSourcesExhausted(false)
     setResolvedStream(null)
     setResolveError(null)
     setTorrentResults(null)
+  }
+
+  const playNextEpisode = () => {
+    if (!nextEpisode) return
+    resetEpisodePlayback()
+    setSeason(nextEpisode.season)
+    setEpisode(nextEpisode.episode)
     setShowUpNext(false)
-  }, [nextEpisode, setSeason, setEpisode, setSelectedSourceKey, setResolvedStream, setResolveError])
+  }
 
   // Mark "started watching" once a source is selected
   useEffect(() => {
     if (selectedSource) markStarted()
   }, [selectedSource?.key, markStarted])
 
-  if (!player) return null
-
   return (
     <div className="fixed inset-0 z-[100] bg-background flex flex-col">
       {/* Top bar */}
-      <div className="h-[60px] border-b border-border/60 flex items-center justify-between px-4 sm:px-6 bg-card/40 backdrop-blur-lg shrink-0">
+      <div className="min-h-[60px] border-b border-border/60 flex items-center justify-between gap-3 px-4 py-2 sm:px-6 bg-card/40 backdrop-blur-lg shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Button variant="ghost" size="icon" className="rounded-full hover:bg-white/5 shrink-0" onClick={closePlayer}>
             <X className="size-5" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-body font-semibold truncate">{data?.title ?? (isError ? 'Player' : 'Carregando…')}</h1>
+            <h1 className="text-body font-semibold truncate">{data?.title ?? (isError ? t('Player') : t('Carregando…'))}</h1>
             {player.type === 'tv' && (
-              <p className="text-xs text-muted-foreground">Temporada {season} · Episódio {episode}</p>
+              <p className="text-xs text-muted-foreground">{t('Temporada ')}{season}{t(' · Episódio ')}{episode}</p>
+            )}
+            {data && (
+              <p className="text-[10px] leading-tight text-muted-foreground" role="note">
+                {t('Idioma original (TMDB):')} {formatLanguageName(data.originalLanguage, language) ?? t('Não informado no TMDB')}
+                {' · '}{t('Áudio PT-BR: não confirmado')}
+                {' · '}{t('Legendas PT-BR: não confirmadas')}
+              </p>
+            )}
+            {selectedSource?.tier === 'embed' && (
+              <p className="text-[10px] leading-tight text-muted-foreground truncate" role="status">
+                {t('Fonte automática')}: {selectedSource.name}
+              </p>
             )}
           </div>
         </div>
@@ -280,20 +319,18 @@ export function PlayerOverlay() {
               tvId={player.id}
               currentSeason={season}
               currentEpisode={episode}
-              onSeasonChange={setSeason}
-              onEpisodeChange={setEpisode}
+              onSeasonChange={nextSeason => {
+                if (nextSeason === season) return
+                resetEpisodePlayback()
+                setSeason(nextSeason)
+                setEpisode(1)
+              }}
+              onEpisodeChange={nextEpisodeNumber => {
+                if (nextEpisodeNumber === episode) return
+                resetEpisodePlayback()
+                setEpisode(nextEpisodeNumber)
+              }}
             />
-          )}
-          {!isError && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full hover:bg-white/5"
-              onClick={() => setShowSourceList(!showSourceList)}
-            >
-              <Server className="size-4 mr-2" />
-              Fontes
-            </Button>
           )}
           {selectedSource?.tier === 'debrid' && resolvedStream && (
             <Popover>
@@ -304,15 +341,15 @@ export function PlayerOverlay() {
               </PopoverTrigger>
               <PopoverContent className="w-64 p-3" align="end">
                 <div className="space-y-2">
-                  <p className="text-overline text-muted-foreground font-semibold">Atalhos de teclado</p>
+                  <p className="text-overline text-muted-foreground font-semibold">{t('Atalhos de teclado')}</p>
                   <div className="space-y-1.5 text-xs">
                     {[
-                      ['Space / K', 'Reproduzir / Pausar'],
-                      ['F', 'Tela cheia'],
-                      ['M', 'Silenciar'],
-                      ['← / →', 'Avançar/voltar ±10 s'],
-                      ['↑ / ↓', 'Volume ±10%'],
-                      ['0-9', 'Ir para 0% a 90%'],
+                      ['Space / K', t('Reproduzir / Pausar')],
+                      ['F', t('Tela cheia')],
+                      ['M', t('Silenciar')],
+                      ['← / →', t('Avançar/voltar ±10 s')],
+                      ['↑ / ↓', t('Volume ±10%')],
+                      ['0-9', t('Ir para 0% a 90%')],
                     ].map(([key, label]) => (
                       <div key={key} className="flex items-center justify-between">
                         <span className="text-muted-foreground">{label}</span>
@@ -327,27 +364,50 @@ export function PlayerOverlay() {
         </div>
       </div>
 
-      {/* Main area: player + sources sidebar */}
+      {/* Main area: automatically selected playback source */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Player */}
         <div className="flex-1 relative bg-black flex items-center justify-center min-h-[300px]">
           {isLoading ? (
             <div className="flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="size-8 animate-spin text-primary" />
-              <p className="text-body-sm">Carregando fontes…</p>
+              <p className="text-body-sm">{t('Carregando fontes…')}</p>
             </div>
           ) : isError ? (
             <PremiumAccessGate
               code={(error as Error & { code?: string })?.code}
+              verificationState={(error as Error & { verificationState?: string })?.verificationState}
               message={error.message}
               onRetry={() => { void refetch() }}
             />
+          ) : sourcesExhausted ? (
+            <div className="flex flex-col items-center gap-4 text-center text-muted-foreground p-8">
+              <AlertTriangle className="size-8 text-amber-500" />
+              <p>{t('Não foi possível conectar às fontes disponíveis.')}</p>
+              <Button
+                variant="outline"
+                className="rounded-full"
+                onClick={() => {
+                  attemptedSourceKeys.current.clear()
+                  setSourcesExhausted(false)
+                  const firstEmbed = data?.sources.find(source => source.tier === 'embed' && source.url)
+                  setSelectedSourceKey(firstEmbed?.key ?? null)
+                }}
+              >
+                {t('Tentar novamente')}
+              </Button>
+            </div>
           ) : !selectedSource ? (
             <div className="text-center text-muted-foreground p-8">
-              <p>Nenhuma fonte disponível para este título.</p>
+              <p>{t('Nenhuma fonte disponível para este título.')}</p>
             </div>
           ) : selectedSource.tier === 'embed' && selectedSource.url ? (
-            <EmbedPlayer url={selectedSource.url} sandboxMode={selectedSource.sandboxMode} />
+            <EmbedPlayer
+              sourceKey={selectedSource.key}
+              url={selectedSource.url}
+              sandboxMode={selectedSource.sandboxMode}
+              onUnavailable={handleEmbedUnavailable}
+            />
           ) : selectedSource.tier === 'debrid' ? (
             <DebridPlayer
               streamUrl={resolvedStream}
@@ -369,69 +429,19 @@ export function PlayerOverlay() {
           ) : (
             <div className="text-center text-muted-foreground p-8 max-w-md">
               <AlertTriangle className="size-8 mx-auto mb-3 text-amber-500" />
-              <p className="mb-2">{resolveError || 'Este tipo de fonte ainda não é compatível.'}</p>
+              <p className="mb-2">{resolveError || t('Este tipo de fonte ainda não é compatível.')}</p>
             </div>
           )}
         </div>
 
-        {/* Sources sidebar */}
-        {showSourceList && !isError && (
-          <div className="lg:w-96 border-t lg:border-t-0 lg:border-l border-border/60 bg-card/40 backdrop-blur-lg max-h-[40vh] lg:max-h-none overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-border/60 flex items-center justify-between">
-              <h3 className="font-semibold flex items-center gap-2">
-                <Server className="size-4 text-primary" />
-                Fontes de streaming
-              </h3>
-              <Badge variant="secondary" className="rounded-full">
-                {data?.sources.length ?? 0}
-              </Badge>
-            </div>
-            {data?.access?.plan === 'free' && (
-              <div className="mx-3 mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
-                <p className="text-sm font-semibold flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Plano grátis</p>
-                <p className="text-xs text-muted-foreground">Inclui o player principal. O cargo Premium no Discord libera os demais players e fontes extras.</p>
-                {data.access.premiumEnabled && !data.access.authenticated && (
-                  <Button asChild size="sm" variant="outline" className="rounded-full">
-                    <a href="/api/auth/discord/start">Conectar Discord</a>
-                  </Button>
-                )}
-                {data.access.premiumEnabled && data.access.authenticated && data.access.verified && (
-                  <p className="text-xs text-muted-foreground">Cargo Premium não encontrado neste servidor. Após recebê-lo, atualize a página.</p>
-                )}
-                {data.access.premiumEnabled && data.access.authenticated && !data.access.verified && (
-                  <p className="text-xs text-muted-foreground">Não foi possível confirmar o cargo agora; o player grátis continua disponível.</p>
-                )}
-                {!data.access.premiumEnabled && (
-                  <p className="text-xs text-muted-foreground">A configuração do cargo Premium ainda precisa ser concluída pelo administrador.</p>
-                )}
-              </div>
-            )}
-            <div className="flex-1 overflow-y-auto">
-              <div className="p-3 space-y-2">
-                {data?.sources.map((source, idx) => (
-                  <SourceCard
-                    key={source.key}
-                    source={source}
-                    active={source.key === selectedSourceKey}
-                    recommended={idx === 0 && source.tier === 'embed'}
-                    onSelect={() => {
-                      setSelectedSourceKey(source.key)
-                      setResolvedStream(null)
-                      setResolveError(null)
-                      setTorrentResults(null)
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )
 }
 
-function PremiumAccessGate({ message, onRetry }: { code?: string; message: string; onRetry: () => void }) {
+function PremiumAccessGate({ code, verificationState, message, onRetry }: { code?: string; verificationState?: string; message: string; onRetry: () => void }) {
+  const { t } = useLanguage()
+  const requiresPremiumTitle = code === 'PREMIUM_TITLE_REQUIRED'
 
   return (
     <div className="flex flex-col items-center gap-4 text-center p-8 max-w-lg">
@@ -439,23 +449,70 @@ function PremiumAccessGate({ message, onRetry }: { code?: string; message: strin
         <Shield className="size-7 text-primary" />
       </div>
       <div className="space-y-2">
-        <h2 className="text-h4 font-semibold text-foreground">Não foi possível carregar o player</h2>
-        <p className="text-body-sm text-muted-foreground">{message}</p>
+        <h2 className="text-h4 font-semibold text-foreground">
+          {requiresPremiumTitle ? t('Título disponível com Premium') : t('Não foi possível carregar o player')}
+        </h2>
+        <p className="text-body-sm text-muted-foreground">
+          {requiresPremiumTitle
+            ? t(verificationState === 'unavailable'
+              ? 'Não foi possível confirmar seu cargo Premium no Discord agora. Tente novamente em instantes.'
+              : verificationState === 'not_configured'
+                ? 'A verificação do cargo Premium ainda não está configurada. Tente novamente mais tarde.'
+                : verificationState === 'role_missing'
+                  ? 'Não encontramos o cargo Premium para esta conta no servidor VyxFlix. Confirme se conectou a conta certa e se ela está no servidor.'
+                  : 'Entre no servidor VyxFlix, obtenha o cargo Premium e conecte sua conta Discord para verificarmos seu acesso.')
+            : message}
+        </p>
       </div>
-      <Button variant="outline" className="rounded-full" onClick={onRetry}>
-        Tentar novamente
-      </Button>
+      {requiresPremiumTitle ? (
+        <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
+          <Button asChild className="rounded-full shadow-gold">
+            <a href="https://discord.gg/n4PWmQRGuB" target="_blank" rel="noopener noreferrer">
+              {t('Adquirir Premium')}
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="rounded-full">
+            <a href="/api/auth/discord/start">{t('Conectar Discord')}</a>
+          </Button>
+        </div>
+      ) : (
+        <Button variant="outline" className="rounded-full" onClick={onRetry}>
+          {t('Tentar novamente')}
+        </Button>
+      )}
     </div>
   )
 }
 
-function EmbedPlayer({ url, sandboxMode }: { url: string; sandboxMode?: 'full' | 'minimal' | 'none' }) {
+function EmbedPlayer({ sourceKey, url, sandboxMode, onUnavailable }: {
+  sourceKey: string
+  url: string
+  sandboxMode?: 'full' | 'minimal' | 'none'
+  onUnavailable: (sourceKey: string) => void
+}) {
   const sandbox = getSandboxAttribute(sandboxMode)
+  const loadedRef = useRef(false)
+  const reportedRef = useRef(false)
+  const reportUnavailable = useCallback(() => {
+    if (loadedRef.current || reportedRef.current) return
+    reportedRef.current = true
+    onUnavailable(sourceKey)
+  }, [onUnavailable, sourceKey])
+
+  useEffect(() => {
+    loadedRef.current = false
+    reportedRef.current = false
+    const timeout = window.setTimeout(reportUnavailable, 15_000)
+    return () => window.clearTimeout(timeout)
+  }, [url, reportUnavailable])
+
   return (
     <iframe
       key={url}
       src={url}
       className="w-full h-full border-0"
+      onLoad={() => { loadedRef.current = true }}
+      onError={reportUnavailable}
       {...(sandbox ? { sandbox } : {})}
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
       allowFullScreen
@@ -494,6 +551,7 @@ function DebridPlayer({
   onDismissUpNext: () => void
   onEnded: () => void
 }) {
+  const { t } = useLanguage()
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -566,9 +624,9 @@ function DebridPlayer({
     return (
       <div className="flex flex-col items-center gap-4 text-muted-foreground p-8">
         <Loader2 className="size-10 animate-spin text-primary" />
-        <p className="text-body">Buscando torrents via {provider}…</p>
+        <p className="text-body">{t('Buscando torrents via ')}{provider}…</p>
         <p className="text-xs text-muted-foreground max-w-sm text-center">
-          Consultando o scraper configurado em busca de torrents em cache. Isso costuma levar de 2 a 5 segundos.
+          {t('Consultando o scraper configurado em busca de torrents em cache. Isso costuma levar de 2 a 5 segundos.')}
         </p>
       </div>
     )
@@ -582,9 +640,9 @@ function DebridPlayer({
           <div className="flex items-center gap-3 mb-4">
             <KeyRound className="size-6 text-primary" />
             <div>
-              <h3 className="text-h4 font-semibold">Escolha um torrent</h3>
+              <h3 className="text-h4 font-semibold">{t('Escolha um torrent')}</h3>
               <p className="text-xs text-muted-foreground">
-                {torrentResults.length} resultados do scraper · resolvendo via {provider}
+                {torrentResults.length}{t(' resultados do scraper · resolvendo via ')}{provider}
               </p>
             </div>
           </div>
@@ -629,10 +687,10 @@ function DebridPlayer({
     return (
       <div className="flex flex-col items-center gap-4 text-muted-foreground p-8 max-w-md text-center">
         <AlertTriangle className="size-10 text-amber-500" />
-        <p className="font-medium text-foreground">Não foi possível resolver a transmissão</p>
+        <p className="font-medium text-foreground">{t('Não foi possível resolver a transmissão')}</p>
         <p className="text-body-sm">{error}</p>
         <p className="text-xs text-muted-foreground">
-          Verifique se sua chave de API Debrid é válida e se há um endpoint de scraper configurado em Configurações.
+          {t('Verifique se sua chave de API Debrid é válida e se há um endpoint de scraper configurado em Configurações.')}
         </p>
       </div>
     )
@@ -643,7 +701,7 @@ function DebridPlayer({
     return (
       <div className="flex flex-col items-center gap-3 text-muted-foreground p-8">
         <KeyRound className="size-8" />
-        <p>Configure seu provedor Debrid em Configurações para resolver transmissões diretas.</p>
+        <p>{t('Configure seu provedor Debrid em Configurações para resolver transmissões diretas.')}</p>
       </div>
     )
   }
@@ -696,11 +754,11 @@ function DebridPlayer({
           <div className="max-w-md w-full mx-4 p-6 rounded-2xl bg-card border border-border shadow-2xl">
             <div className="flex items-center gap-2 mb-3 text-primary">
               <SkipForward className="size-5" />
-              <span className="text-overline font-semibold">A seguir</span>
+              <span className="text-overline font-semibold">{t('A seguir')}</span>
             </div>
             <h3 className="text-h4 font-semibold mb-1">{nextEpisode.title}</h3>
             <p className="text-body-sm text-muted-foreground mb-5">
-              Temporada {nextEpisode.season} · Episódio {nextEpisode.episode}
+              {t('Temporada ')}{nextEpisode.season}{t(' · Episódio ')}{nextEpisode.episode}
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -708,14 +766,14 @@ function DebridPlayer({
                 onClick={onPlayNext}
               >
                 <Play className="size-4 fill-primary-foreground mr-1" />
-                Próximo episódio
+                {t('Próximo episódio')}
               </Button>
               <Button
                 variant="ghost"
                 className="rounded-full"
                 onClick={onDismissUpNext}
               >
-                Fechar
+                {t('Fechar')}
               </Button>
             </div>
           </div>
@@ -734,73 +792,6 @@ function formatBytes(bytes: number): string {
   return `${n.toFixed(1)} ${units[i]}`
 }
 
-function SourceCard({
-  source,
-  active,
-  onSelect,
-  recommended,
-}: {
-  source: Source
-  active: boolean
-  onSelect: () => void
-  recommended?: boolean
-}) {
-  const tierIcon = {
-    embed: <Server className="size-4" />,
-    scraper: <Shield className="size-4" />,
-    debrid: <KeyRound className="size-4" />,
-  }[source.tier]
-
-  const tierColor = {
-    embed: 'text-muted-foreground',
-    scraper: 'text-accent',
-    debrid: 'text-primary',
-  }[source.tier]
-
-  const tierLabel = {
-    embed: 'Incorporado',
-    scraper: 'Scraper',
-    debrid: 'Debrid',
-  }[source.tier]
-
-  return (
-    <button
-      onClick={onSelect}
-      className={cn(
-        'w-full p-3 rounded-xl border text-left transition-colors duration-100 group/card',
-        active
-          ? 'bg-primary/10 border-primary/40 shadow-gold'
-          : 'bg-card/60 border-border/40 hover:border-primary/30 hover:bg-card'
-      )}
-    >
-      <div className="flex items-center gap-2 mb-1">
-        <span className={tierColor}>{tierIcon}</span>
-        <span className="font-medium text-body-sm flex-1 truncate">{source.name}</span>
-        {recommended && (
-          <Badge className="text-[9px] py-0 h-4 px-1.5 bg-accent/20 text-accent border-accent/30" variant="outline">
-            <Sparkles className="size-2.5 mr-0.5" />RECOMENDADO
-          </Badge>
-        )}
-        {active && <span className="size-2 rounded-full bg-primary animate-pulse" />}
-      </div>
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <Badge variant="outline" className="text-[10px] py-0 h-4">{tierLabel}</Badge>
-        {source.qualities?.map(q => (
-          <Badge key={q} variant="secondary" className="text-[10px] py-0 h-4">{q}</Badge>
-        ))}
-        {source.sandboxMode === 'minimal' && (
-          <Badge variant="outline" className="text-[9px] py-0 h-4 text-muted-foreground/70">
-            <Shield className="size-2.5 mr-0.5" />sandbox
-          </Badge>
-        )}
-      </div>
-      {source.description && (
-        <p className="text-[11px] text-muted-foreground mt-1.5 line-clamp-2 group-hover/card:text-muted-foreground/80 transition-colors">{source.description}</p>
-      )}
-    </button>
-  )
-}
-
 function SeasonEpisodePicker({
   tvId,
   currentSeason,
@@ -814,6 +805,7 @@ function SeasonEpisodePicker({
   onSeasonChange: (s: number) => void
   onEpisodeChange: (e: number) => void
 }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const { data } = useQuery<any>({
     queryKey: ['title', 'tv', tvId],
@@ -852,7 +844,7 @@ function SeasonEpisodePicker({
         <div className="absolute top-[60px] right-4 sm:right-6 z-50 w-96 max-w-[calc(100vw-2rem)] bg-popover border border-border rounded-xl shadow-2xl overflow-hidden">
           {/* Season selector */}
           <div className="p-3 border-b border-border/60">
-            <p className="text-overline text-muted-foreground mb-2">Temporada</p>
+            <p className="text-overline text-muted-foreground mb-2">{t('Temporada')}</p>
             <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
               {seasons.map((s: any) => (
                 <button
@@ -875,7 +867,7 @@ function SeasonEpisodePicker({
             {episodes.length === 0 ? (
               <div className="p-6 text-center text-muted-foreground text-sm">
                 <Loader2 className="size-5 animate-spin mx-auto mb-2" />
-                Carregando episódios…
+                {t('Carregando episódios…')}
               </div>
             ) : (
               episodes.map((ep: any) => (

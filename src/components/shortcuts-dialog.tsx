@@ -12,31 +12,7 @@ const SHORTCUTS = [
       { keys: ['?'], label: 'Show this shortcuts dialog' },
       { keys: ['Esc'], label: 'Close current dialog / player' },
       { keys: ['/'], label: 'Focus search bar' },
-      { keys: ['W'], label: 'Open Watchlist' },
-      { keys: ['H'], label: 'Open History' },
       { keys: [','], label: 'Open Settings' },
-    ],
-  },
-  {
-    category: 'Player (Debrid sources)',
-    items: [
-      { keys: ['Space'], label: 'Play / Pause' },
-      { keys: ['K'], label: 'Play / Pause' },
-      { keys: ['F'], label: 'Toggle fullscreen' },
-      { keys: ['M'], label: 'Mute / Unmute' },
-      { keys: ['←'], label: 'Seek back 10s' },
-      { keys: ['→'], label: 'Seek forward 10s' },
-      { keys: ['↑'], label: 'Volume up 10%' },
-      { keys: ['↓'], label: 'Volume down 10%' },
-      { keys: ['0-9'], label: 'Jump to 0% to 90% of duration' },
-    ],
-  },
-  {
-    category: 'Gallery',
-    items: [
-      { keys: ['←'], label: 'Previous image' },
-      { keys: ['→'], label: 'Next image' },
-      { keys: ['Esc'], label: 'Close lightbox' },
     ],
   },
 ]

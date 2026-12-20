@@ -28,6 +28,7 @@ export const GET = withErrors(async (req: Request) => {
     where: { userId: user.id, finished: false },
     orderBy: { watchedAt: 'desc' },
     take: 50,
+    omit: { userId: true },
   })
   return ok({ items })
 })
@@ -45,6 +46,7 @@ export const POST = withErrors(async (req: Request) => {
   const { mediaType, tmdbId, season, episode, position, duration, finished, sourceUsed } = parsed.data
 
   const item = await db.watchHistory.upsert({
+    omit: { userId: true },
     where: {
       userId_mediaType_tmdbId_season_episode: {
         userId: user.id,

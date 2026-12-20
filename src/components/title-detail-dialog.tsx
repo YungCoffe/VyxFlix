@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useUIStore } from '@/lib/store'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Image from 'next/image'
-import { Play, Plus, Check, Star, Clock, Calendar, X, Film, Share2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Play, Plus, Check, Star, Clock, Calendar, X, Film, Share2, ChevronLeft, ChevronRight, Crown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { PosterCard } from '@/components/poster-card'
@@ -13,12 +13,16 @@ import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { revealChildren } from '@/lib/motion'
+import { useLanguage } from '@/lib/i18n'
+import { formatLanguageName } from '@/lib/language-label'
+import { getPremiumTitle } from '@/lib/premium-titles'
 
 interface TitleDetail {
   id: number
   type: 'movie' | 'tv'
   title: string
   originalTitle?: string
+  originalLanguage?: string
   tagline?: string
   overview: string
   posterPath: string | null
@@ -43,12 +47,12 @@ interface TitleDetail {
   similar: any[]
   videos: any[]
   images: { backdrops: string[]; posters: string[] }
-  watchProviders: any[]
   homepage?: string
   productionCompanies: any[]
 }
 
 export function TitleDetailDialog() {
+  const { t, language } = useLanguage()
   const titleDetail = useUIStore(s => s.titleDetail)
   const closeTitleDetail = useUIStore(s => s.closeTitleDetail)
   const openPlayer = useUIStore(s => s.openPlayer)
@@ -75,6 +79,7 @@ export function TitleDetailDialog() {
   const setWatchlistIds = useUIStore(s => s.setWatchlistIds)
 
   const inList = !!(data && watchlistIds.has(`${data.type}:${data.id}`))
+  const isPremiumTitle = Boolean(data && getPremiumTitle(data.type, data.id))
 
   const toggleList = async () => {
     if (!data) return
@@ -131,7 +136,7 @@ export function TitleDetailDialog() {
 
   return (
     <Dialog open={!!titleDetail} onOpenChange={handleOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-5xl w-[95vw] h-[90vh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-3xl">
+      <DialogContent showCloseButton={false} className="max-w-none w-screen h-[100dvh] max-h-[100dvh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-none sm:max-w-5xl sm:w-[95vw] sm:h-[90vh] sm:max-h-[90vh] sm:rounded-3xl">
         <DialogTitle className="sr-only">
           {data?.title ?? 'Title details'}
         </DialogTitle>
@@ -192,6 +197,14 @@ export function TitleDetailDialog() {
                       <Badge className="bg-primary/90 text-primary-foreground border-0">
                         {data.type === 'movie' ? 'Movie' : 'TV Series'}
                       </Badge>
+                      {isPremiumTitle && (
+                        <Badge
+                          aria-label={t('Título disponível no acesso Premium')}
+                          className="border border-primary/40 bg-black/60 text-primary"
+                        >
+                          <Crown className="mr-1 size-3" aria-hidden="true" />{t('Premium')}
+                        </Badge>
+                      )}
                       {data.voteAverage > 0 && (
                         <Badge variant="outline" className="bg-black/50 backdrop-blur-md border-white/20 text-white">
                           <Star className="size-3 fill-primary text-primary mr-1" />
@@ -227,7 +240,7 @@ export function TitleDetailDialog() {
               </div>
 
               {/* Body */}
-              <div ref={bodyRef} className="p-6 sm:p-8 space-y-10 min-w-0">
+              <div ref={bodyRef} className="p-4 sm:p-8 space-y-8 sm:space-y-10 min-w-0">
                 {/* Action bar */}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button
@@ -302,6 +315,27 @@ export function TitleDetailDialog() {
                     Share
                   </Button>
                 </div>
+
+                {/* Language metadata and external-player track availability */}
+                <section className="rounded-xl border border-primary/25 bg-primary/5 p-4" aria-label={t('Idioma e legendas')}>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t('Idioma original (TMDB)')}</p>
+                      <p className="text-sm font-semibold">{formatLanguageName(data.originalLanguage, language) ?? t('Não informado no TMDB')}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t('Áudio PT-BR no player')}</p>
+                      <p className="text-sm font-semibold">{t('Disponibilidade não confirmada')}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t('Legendas PT-BR no player')}</p>
+                      <p className="text-sm font-semibold">{t('Disponibilidade não confirmada')}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {t('O idioma original é um dado do catálogo; as faixas de áudio e legenda dependem da fonte externa. Confira as opções no player.')}
+                  </p>
+                </section>
 
                 {/* Trailer player */}
                 {showTrailer && data.videos && data.videos.length > 0 && (
@@ -563,33 +597,6 @@ export function TitleDetailDialog() {
                     </button>
                     <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/70 text-sm">
                       {galleryIndex + 1} / {data.images.backdrops.length}
-                    </p>
-                  </div>
-                )}
-
-                {/* Where to Watch - streaming providers */}
-                {data.watchProviders && data.watchProviders.length > 0 && (
-                  <div>
-                    <h3 className="text-h4 font-semibold mb-4">Where to Watch (Official)</h3>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {data.watchProviders.slice(0, 8).map((p: any) => (
-                        <div key={p.provider_id} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/40 border border-border/40">
-                          {p.logo_path && (
-                            <Image
-                              src={`https://image.tmdb.org/t/p/w92${p.logo_path}`}
-                              alt={p.provider_name}
-                              width={24}
-                              height={24}
-                              className="size-6 rounded object-contain"
-                              unoptimized
-                            />
-                          )}
-                          <span className="text-body-sm font-medium">{p.provider_name}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Or watch through your configured streaming sources in Corsayer.
                     </p>
                   </div>
                 )}

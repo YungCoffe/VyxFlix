@@ -3,6 +3,7 @@
  */
 import { NextResponse } from 'next/server'
 import { ZodError, ZodSchema } from 'zod'
+import { withDatabase } from '@/lib/db'
 
 export function ok(data: any, init?: ResponseInit) {
   return NextResponse.json(data, init)
@@ -48,7 +49,7 @@ export function validate<T>(schema: ZodSchema<T>, value: unknown):
 export function withErrors<T extends (...args: any[]) => Promise<any>>(fn: T): T {
   return (async (...args: Parameters<T>) => {
     try {
-      return await fn(...args)
+      return await withDatabase(() => fn(...args))
     } catch (e: any) {
       const errorId = Math.random().toString(36).slice(2, 10)
       console.error(`[api] [${errorId}]`, e)

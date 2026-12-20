@@ -140,7 +140,7 @@ model ScraperEndpoint {
   enabled     Boolean  @default(true)
   /// Priority
   priority    Int      @default(100)
-  /// Extra config JSON (e.g. jackett API key, indexer list)
+  /// Extra config JSON (e.g. Jackett API key, indexer list), stored as versioned AES-GCM ciphertext.
   configJson  String?
 
   createdAt DateTime @default(now())

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { PosterCard, PosterCardSkeleton } from '@/components/poster-card'
 import { useReveal } from '@/hooks/use-reveal'
+import { useLanguage } from '@/lib/i18n'
 
 export interface CarouselItem {
   id: number
@@ -33,6 +34,7 @@ interface CarouselRowProps {
 }
 
 export function CarouselRow({ title, items, loading, icon, variant = 'default', sectionId }: CarouselRowProps) {
+  const { t } = useLanguage()
   const scrollRef = useRef<HTMLDivElement>(null)
   const trackRef = useReveal<HTMLDivElement>({ y: 16, staggerMs: 40 })
   const setTrackRef = useCallback(
@@ -57,7 +59,7 @@ export function CarouselRow({ title, items, loading, icon, variant = 'default', 
       <div className="flex items-center justify-between mb-3 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
         <div className="flex items-baseline gap-2.5">
           {icon}
-          <h2 className="font-display text-h3 font-semibold tracking-tight">{title}</h2>
+          <h2 className="font-display text-h3 font-semibold tracking-tight">{t(title)}</h2>
           <span className="text-caption text-muted-foreground font-mono">{items.length}</span>
         </div>
         <div className="flex items-center gap-1 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
@@ -66,7 +68,7 @@ export function CarouselRow({ title, items, loading, icon, variant = 'default', 
             size="icon"
             className="size-8 rounded-full hover:bg-white/5"
             onClick={() => scrollBy(-1)}
-            aria-label="Scroll left"
+            aria-label={t('Scroll left')}
           >
             <ChevronLeft className="size-4" />
           </Button>
@@ -75,7 +77,7 @@ export function CarouselRow({ title, items, loading, icon, variant = 'default', 
             size="icon"
             className="size-8 rounded-full hover:bg-white/5"
             onClick={() => scrollBy(1)}
-            aria-label="Scroll right"
+            aria-label={t('Scroll right')}
           >
             <ChevronRight className="size-4" />
           </Button>

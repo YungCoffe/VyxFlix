@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import { search, imageUrl, getTitle, getYear } from '@/lib/tmdb'
 import { withErrors, ok, validate } from '@/lib/api'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { z } from 'zod'
@@ -25,25 +24,6 @@ export const GET = withErrors(async (req: Request) => {
   })
   if (!parsed.ok) return parsed.response
 
-  const data = await search(parsed.data.q, parsed.data.page, parsed.data.type)
-
-  const results = data.results
-    .filter((r: any) => r.media_type !== 'person' && (r.poster_path || r.backdrop_path))
-    .map((r: any) => ({
-      id: r.id,
-      type: r.media_type as 'movie' | 'tv',
-      title: getTitle(r),
-      posterPath: imageUrl(r.poster_path, 'w500'),
-      backdropPath: imageUrl(r.backdrop_path, 'w780'),
-      year: getYear(r),
-      rating: r.vote_average ?? 0,
-      overview: r.overview ?? '',
-    }))
-
-  return ok({
-    page: data.page,
-    totalPages: data.total_pages,
-    totalResults: data.total_results,
-    results,
-  })
+  // Catalog search is limited to the client-side official PT-BR whitelist.
+  return ok({ page: 1, totalPages: 0, totalResults: 0, results: [] })
 })

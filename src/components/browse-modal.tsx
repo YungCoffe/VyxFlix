@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { revealChildren } from '@/lib/motion'
 import { CompassMark } from '@/components/compass-mark'
+import { useLanguage } from '@/lib/i18n'
 
 interface DiscoverResult {
   id: number
@@ -54,6 +55,19 @@ const TV_SORT_OPTIONS = [
 ]
 
 const YEARS = Array.from({ length: 80 }, (_, i) => new Date().getFullYear() - i)
+// TMDB filters by original-language code here; this is not an audio/subtitle selector.
+const ORIGINAL_LANGUAGES = [
+  { code: 'pt', label: 'Português' },
+  { code: 'en', label: 'Inglês' },
+  { code: 'es', label: 'Espanhol' },
+  { code: 'ja', label: 'Japonês' },
+  { code: 'ko', label: 'Coreano' },
+  { code: 'fr', label: 'Francês' },
+  { code: 'de', label: 'Alemão' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'hi', label: 'Hindi' },
+  { code: 'zh', label: 'Chinês' },
+]
 
 const GENRE_LABELS: Record<string, string> = {
   Action: 'Ação', Adventure: 'Aventura', Animation: 'Animação', Comedy: 'Comédia',
@@ -68,6 +82,7 @@ const GENRE_LABELS: Record<string, string> = {
 
 
 export function BrowseModal() {
+  const { t, language } = useLanguage()
   const open = useUIStore(s => s.browseOpen)
   const setOpen = useUIStore(s => s.setBrowseOpen)
   const filters = useUIStore(s => s.browseFilters)
@@ -98,6 +113,7 @@ export function BrowseModal() {
       if (filters.genre) params.set('genres', String(filters.genre))
       if (filters.year) params.set('year', String(filters.year))
       if (filters.rating) params.set('rating', String(filters.rating))
+      if (filters.language) params.set('language', filters.language)
       const res = await fetch(`/api/discover?${params}`)
       if (!res.ok) throw new Error('Failed')
       return res.json()
@@ -125,6 +141,11 @@ export function BrowseModal() {
     setPage(1)
   }
 
+  const handleLanguageChange = (language: string) => {
+    setFilters({ ...filters, language: language === 'all' ? undefined : language })
+    setPage(1)
+  }
+
   const handleSortChange = (sort: string) => {
     setFilters({ ...filters, sort })
     setPage(1)
@@ -141,36 +162,37 @@ export function BrowseModal() {
     filters.genre,
     filters.year,
     filters.rating,
+    filters.language,
   ].filter(Boolean).length
   const contentRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (open && contentRef.current) revealChildren(contentRef.current, { y: 12, staggerMs: 50 })
-  }, [open, filters.type, filters.genre, filters.year, filters.rating, page])
+  }, [open, filters.type, filters.genre, filters.year, filters.rating, filters.language, page])
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent showCloseButton={false} className="max-w-7xl w-[95vw] h-[90vh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-3xl flex flex-col">
+      <DialogContent showCloseButton={false} className="max-w-7xl w-[calc(100vw-1rem)] sm:w-[95vw] h-[90dvh] max-h-[90dvh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-2xl sm:rounded-3xl flex flex-col">
         <DialogTitle className="sr-only">Explorar catálogo</DialogTitle>
 
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="px-3 sm:px-6 py-3 sm:py-4 border-b border-border/60 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <CompassMark size={20} variant="bare" className="text-primary" />
-            <h2 className="text-h4 font-semibold">Explorar catálogo</h2>
+            <h2 className="min-w-0 text-base sm:text-h4 font-semibold leading-tight">{t('Explorar catálogo')}</h2>
             {data && (
               <Badge variant="secondary" className="rounded-full">
-                {data.totalResults.toLocaleString('pt-BR')} títulos
+                {data.totalResults.toLocaleString(language)} {t('títulos')}
               </Badge>
             )}
           </div>
-          <Button variant="ghost" size="icon" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
+          <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)} aria-label={t('Fechar')}>
             <X className="size-5" />
           </Button>
         </div>
 
         {/* Filters bar */}
-        <div className="px-6 py-3 border-b border-border/60 bg-muted/30 shrink-0">
+        <div className="max-h-[38dvh] overflow-y-auto px-3 sm:px-6 py-3 border-b border-border/60 bg-muted/30 shrink-0 sm:max-h-none sm:overflow-visible">
           <div className="flex flex-wrap items-center gap-3">
             {/* Type toggle */}
             <div className="flex items-center gap-1 p-1 rounded-full bg-muted">
@@ -180,7 +202,7 @@ export function BrowseModal() {
                 className={cn('rounded-full h-8 px-4 gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', filters.type === 'movie' && 'bg-primary text-primary-foreground')}
                 onClick={() => handleTypeChange('movie')}
               >
-                <Film className="size-3.5" /> Filmes
+                <Film className="size-3.5" /> {t('Filmes')}
               </Button>
               <Button
                 size="sm"
@@ -188,7 +210,7 @@ export function BrowseModal() {
                 className={cn('rounded-full h-8 px-4 gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', filters.type === 'tv' && 'bg-primary text-primary-foreground')}
                 onClick={() => handleTypeChange('tv')}
               >
-                <Tv className="size-3.5" /> Séries
+                <Tv className="size-3.5" /> {t('Séries')}
               </Button>
             </div>
 
@@ -201,8 +223,24 @@ export function BrowseModal() {
                 <SelectValue placeholder="Ano" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Qualquer ano</SelectItem>
+                <SelectItem value="all">{t('Qualquer ano')}</SelectItem>
                 {YEARS.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+
+            {/* TMDB original language filter, not playback audio/subtitle selection */}
+            <Select
+              value={filters.language ?? 'all'}
+              onValueChange={handleLanguageChange}
+            >
+              <SelectTrigger className="w-[160px] h-9 rounded-full focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('Idioma original do título')}>
+                <SelectValue placeholder={t('Idioma original')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('Qualquer idioma')}</SelectItem>
+                {ORIGINAL_LANGUAGES.map(language => (
+                  <SelectItem key={language.code} value={language.code}>{t(language.label)}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
@@ -226,7 +264,7 @@ export function BrowseModal() {
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
-                {sortOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                {sortOptions.map(o => <SelectItem key={o.value} value={o.value}>{t(o.label)}</SelectItem>)}
               </SelectContent>
             </Select>
 
@@ -234,7 +272,7 @@ export function BrowseModal() {
             {activeFilterCount > 0 && (
               <Button size="sm" variant="ghost" className="rounded-full h-9 gap-1.5 text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={handleReset}>
                 <RotateCcw className="size-3.5" />
-                Limpar ({activeFilterCount})
+                {t('Limpar (')}{activeFilterCount})
               </Button>
             )}
           </div>
@@ -253,7 +291,7 @@ export function BrowseModal() {
                       : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/40'
                   )}
                 >
-                  {GENRE_LABELS[g.name] ?? g.name}
+                  {t(GENRE_LABELS[g.name] ?? g.name)}
                 </button>
               ))}
             </div>
@@ -262,15 +300,15 @@ export function BrowseModal() {
 
         {/* Results grid */}
         <div className="flex-1 overflow-y-auto">
-          <div ref={contentRef} className="p-6">
+          <div ref={contentRef} className="p-3 sm:p-6">
             {isLoading ? (
               <PosterGrid items={[]} loading emptyMessage="" />
             ) : !data || data.results.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center">
                 <CompassMark size={56} variant="hero" animated className="mb-4 text-muted-foreground/40" />
-                <p className="text-muted-foreground">Nenhum título corresponde a estes filtros.</p>
+                <p className="text-muted-foreground">{t('Nenhum título corresponde a estes filtros.')}</p>
                 <Button variant="outline" className="rounded-full mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={handleReset}>
-                  Limpar filtros
+                  {t('Limpar filtros')}
                 </Button>
               </div>
             ) : (
@@ -285,10 +323,10 @@ export function BrowseModal() {
                     disabled={page === 1 || isFetching}
                     onClick={() => setPage(p => Math.max(1, p - 1))}
                   >
-                    Anterior
+                    {t('Anterior')}
                   </Button>
                   <span className="text-body-sm text-muted-foreground px-3">
-                    Página {page} de {Math.min(data.totalPages, 500)}
+                    {t('Página')} {page} {t('de')} {Math.min(data.totalPages, 500)}
                   </span>
                   <Button
                     variant="outline"
@@ -297,7 +335,7 @@ export function BrowseModal() {
                     disabled={page >= data.totalPages || page >= 500 || isFetching}
                     onClick={() => setPage(p => p + 1)}
                   >
-                    Próxima
+                    {t('Próxima')}
                   </Button>
                 </div>
               </>

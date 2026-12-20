@@ -23,6 +23,7 @@ export const GET = withErrors(async (req: Request) => {
   const items = await db.watchlistItem.findMany({
     where: { userId: user.id },
     orderBy: { addedAt: 'desc' },
+    omit: { userId: true },
   })
   return ok({ items })
 })
@@ -41,6 +42,7 @@ export const POST = withErrors(async (req: Request) => {
     where: { userId_mediaType_tmdbId: { userId: user.id, mediaType: parsed.data.mediaType, tmdbId: parsed.data.tmdbId } },
     create: { userId: user.id, mediaType: parsed.data.mediaType, tmdbId: parsed.data.tmdbId },
     update: {},
+    omit: { userId: true },
   })
   return ok({ item }, { status: 201 })
 })
@@ -52,6 +54,10 @@ export const DELETE = withErrors(async (req: Request) => {
 
   const user = await getOrCreateUser()
   const { searchParams } = new URL(req.url)
+  if (searchParams.get('all') === '1') {
+    await db.watchlistItem.deleteMany({ where: { userId: user.id } })
+    return ok({ deleted: true })
+  }
   const mediaType = searchParams.get('mediaType')
   const tmdbId = searchParams.get('tmdbId')
   if (!mediaType || !tmdbId) return fail('mediaType and tmdbId required', 400)

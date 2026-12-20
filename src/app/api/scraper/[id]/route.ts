@@ -5,6 +5,7 @@ import { getOrCreateUser } from '@/lib/user'
 import { db } from '@/lib/db'
 import { z } from 'zod'
 import { requirePremiumFeature } from '@/lib/access-control'
+import { isSafeScraperBaseUrl } from '@/lib/scraper-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,9 +13,7 @@ const UpdateSchema = z.object({
   enabled: z.boolean().optional(),
   name: z.string().min(1).max(80).optional(),
   priority: z.number().int().min(0).max(1000).optional(),
-  baseUrl: z.string().url().max(500).refine(u => {
-    try { const p = new URL(u).protocol; return p === 'http:' || p === 'https:' } catch { return false }
-  }, 'URL must be http(s)').optional(),
+  baseUrl: z.string().url().max(500).refine(isSafeScraperBaseUrl, 'Use http(s) without credentials, query, or fragment; store credentials in the encrypted API key/config fields.').optional(),
 })
 
 export async function DELETE(

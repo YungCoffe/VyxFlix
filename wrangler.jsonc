@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "vyxflix",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare-gateway/worker.mjs",
   "compatibility_date": "2026-12-16",
   "compatibility_flags": [
     "nodejs_compat",
@@ -16,5 +16,26 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "vyxflix"
     }
-  ]
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "VYXFLIX_GATEWAY",
+        "class_name": "VyxFlixGateway"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "gateway-v1",
+      "new_sqlite_classes": [
+        "VyxFlixGateway"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/2 * * * *"
+    ]
+  }
 }

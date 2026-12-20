@@ -121,6 +121,7 @@ export async function GET(
       id: data.id,
       type: t,
       title,
+      originalLanguage: data.original_language,
       originalTitle: data.original_title || data.original_name,
       tagline: data.tagline,
       overview: data.overview,
@@ -149,7 +150,6 @@ export async function GET(
       similar,
       videos,
       images,
-      watchProviders: data['watch/providers']?.results?.US?.flatrate ?? [],
       homepage: data.homepage,
       productionCompanies: (data.production_companies ?? []).slice(0, 6).map((c: any) => ({
         id: c.id,

@@ -6,6 +6,8 @@ import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { getOrCreateUser } from '@/lib/user'
 import { db } from '@/lib/db'
 import { FREE_PLAYBACK_SOURCE_KEY, getPlaybackAccess } from '@/lib/access-control'
+import { premiumTitleAccessResponse } from '@/lib/premium-title-access'
+import { sanitizeScraperBaseUrl } from '@/lib/scraper-security'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
@@ -29,12 +31,14 @@ export async function GET(
     const rl = rateLimit(`watch:${ip}`, { limit: 60, windowMs: 60_000 })
     if (!rl.ok) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
 
-    const access = await getPlaybackAccess()
-
     const { type, id } = await params
     const p = validate(ParamsSchema, { type, id })
     if (!p.ok) return p.response
     const { type: t, id: tid } = p.data
+
+    const access = await getPlaybackAccess()
+    const titleAccessResponse = premiumTitleAccessResponse(t, tid, access)
+    if (titleAccessResponse) return titleAccessResponse
 
     const { searchParams } = new URL(req.url)
     const q = validate(QuerySchema, {
@@ -54,7 +58,11 @@ export async function GET(
     const [userSources, debridConfigs, scraperEndpoints] = await Promise.all([
       db.sourceConfig.findMany({ where: { userId: user.id }, orderBy: { priority: 'asc' } }),
       db.debridConfig.findMany({ where: { userId: user.id, enabled: true } }),
-      db.scraperEndpoint.findMany({ where: { userId: user.id, enabled: true }, orderBy: { priority: 'asc' } }),
+      db.scraperEndpoint.findMany({
+        where: { userId: user.id, enabled: true },
+        orderBy: { priority: 'asc' },
+        select: { id: true, name: true, type: true, baseUrl: true },
+      }),
     ])
 
     // Build embed sources — merge defaults with user overrides
@@ -115,7 +123,7 @@ export async function GET(
       name: se.name,
       tier: 'scraper' as const,
       scraperType: se.type,
-      baseUrl: se.baseUrl,
+      baseUrl: sanitizeScraperBaseUrl(se.baseUrl),
       url: null,
       requiresResolve: true,
     }))
@@ -124,6 +132,7 @@ export async function GET(
       title: getTitle(detail),
       type: t,
       tmdbId: tid,
+      originalLanguage: detail.original_language,
       access,
       imdbId,
       tvdbId,

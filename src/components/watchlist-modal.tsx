@@ -70,16 +70,16 @@ export function WatchlistModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent showCloseButton={false} className="max-w-4xl w-[95vw] h-[85vh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-3xl flex flex-col">
+      <DialogContent showCloseButton={false} className="max-w-4xl w-[calc(100vw-1rem)] sm:w-[95vw] h-[85dvh] max-h-[85dvh] p-0 gap-0 overflow-hidden glass-strong border border-border/60 rounded-2xl sm:rounded-3xl flex flex-col">
         <DialogTitle className="sr-only">Minha lista</DialogTitle>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="px-3 sm:px-6 py-3 sm:py-4 border-b border-border/60 flex flex-wrap items-center gap-x-2 gap-y-2 shrink-0">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Bookmark className="size-5 text-primary" />
-            <h2 className="text-h4 font-semibold">Minha lista</h2>
+            <h2 className="text-base sm:text-h4 font-semibold leading-tight">Minha lista</h2>
             <Badge variant="secondary" className="rounded-full">{items.length}</Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-2">
             {selected.size > 0 && (
               <Button size="sm" variant="outline" className="rounded-full gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={removeSelected}>
                 <Trash2 className="size-3.5" />
@@ -91,13 +91,13 @@ export function WatchlistModal() {
                 Limpar tudo
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)}>
+            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setOpen(false)} aria-label="Fechar lista">
               <X className="size-5" />
             </Button>
           </div>
         </div>
         {/* Content */}
-        <div ref={contentRef} className="flex-1 overflow-y-auto overflow-x-hidden p-6">
+        <div ref={contentRef} className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6">
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -186,7 +186,7 @@ function WatchlistCard({ item, isSelected, onToggleSelect, onOpen, onPlay }: {
         {/* Select checkbox */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSelect() }}
-          className="absolute top-2 left-2 size-6 rounded-md bg-black/60 backdrop-blur-md flex items-center justify-center z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute top-2 left-2 size-8 [@media(hover:none)]:size-10 rounded-md bg-black/60 backdrop-blur-md flex items-center justify-center z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Selecionar"
         >
           {isSelected ? <CheckSquare className="size-4 text-primary" /> : <Square className="size-4 text-white/60" />}
@@ -196,7 +196,7 @@ function WatchlistCard({ item, isSelected, onToggleSelect, onOpen, onPlay }: {
           type="button"
           onClick={(e) => { e.stopPropagation(); onPlay() }}
           aria-label="Assistir"
-          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 flex items-center justify-center focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="size-10 rounded-full bg-primary/90 flex items-center justify-center shadow-gold">
             <Play className="size-4 text-primary-foreground fill-primary-foreground ml-0.5" />

@@ -19,21 +19,35 @@ export async function getOrCreateUser(): Promise<{ id: string; name: string }> {
 
   const store = await cookies()
   const existing = store.get(COOKIE_NAME)?.value
+  let existingBelongsToDiscord = false
 
   if (existing) {
-    const user = await db.user.findUnique({ where: { id: existing }, select: { id: true, name: true } })
-    if (user) return { id: user.id, name: user.name }
+    const user = await db.user.findUnique({ where: { id: existing }, select: { id: true, name: true, discordId: true } })
+    if (user && !user.discordId) return { id: user.id, name: user.name }
+    existingBelongsToDiscord = Boolean(user?.discordId)
   }
 
   // Every anonymous browser gets its own profile; reuse the proxy-issued ID
   // so parallel first requests from the same browser cannot create duplicates.
-  const id = existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing) ? existing : crypto.randomUUID()
-  const user = await db.user.upsert({
-    where: { id },
-    create: { id, name: DEFAULT_PROFILE_NAME, isActive: true, settings: { create: {} } },
-    update: {},
-    select: { id: true, name: true },
-  })
+  // An anonymous cookie must never be accepted as a Discord account session.
+  const id = existing && !existingBelongsToDiscord && /^[a-zA-Z0-9_-]{8,64}$/.test(existing) ? existing : crypto.randomUUID()
+  let user: { id: string; name: string }
+  try {
+    user = await db.user.upsert({
+      where: { id },
+      create: { id, name: DEFAULT_PROFILE_NAME, isActive: true, settings: { create: {} } },
+      update: {},
+      select: { id: true, name: true },
+    })
+  } catch (error) {
+    // Parallel first requests can race on Prisma's upsert. Recover only when
+    // the same profile now exists; all other database errors still propagate.
+    const raced = error && typeof error === 'object' && 'code' in error && error.code === 'P2002'
+      ? await db.user.findFirst({ where: { id, discordId: null }, select: { id: true, name: true } })
+      : null
+    if (!raced) throw error
+    user = raced
+  }
 
   store.set(COOKIE_NAME, user.id, {
     httpOnly: true,
@@ -59,7 +73,7 @@ export async function getUserId(): Promise<string | null> {
   const store = await cookies()
   const id = store.get(COOKIE_NAME)?.value
   if (!id) return null
-  const user = await db.user.findUnique({ where: { id }, select: { id: true } })
+  const user = await db.user.findFirst({ where: { id, discordId: null }, select: { id: true } })
   return user?.id ?? null
 }
 

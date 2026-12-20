@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { ChevronRight } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n'
 
 interface EmptyStatePromptProps {
   icon: React.ReactNode
@@ -13,6 +14,7 @@ interface EmptyStatePromptProps {
 
 /** Compact empty-state prompt with icon, title, description, and CTA button */
 export function EmptyStatePrompt({ icon, title, description, actionLabel, onAction }: EmptyStatePromptProps) {
+  const { t } = useLanguage()
   return (
     <section className="px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
       <div className="flex flex-col items-center gap-4 p-5 rounded-2xl border border-dashed border-border/60 bg-card/30 text-center">
@@ -20,8 +22,8 @@ export function EmptyStatePrompt({ icon, title, description, actionLabel, onActi
           {icon}
         </div>
         <div className="flex flex-col items-center gap-1 max-w-md">
-          <h3 className="font-semibold text-body-sm">{title}</h3>
-          <p className="text-xs text-muted-foreground line-clamp-2">{description}</p>
+          <h3 className="font-semibold text-body-sm">{t(title)}</h3>
+          <p className="text-xs text-muted-foreground line-clamp-2">{t(description)}</p>
         </div>
         <Button
           size="sm"
@@ -29,7 +31,7 @@ export function EmptyStatePrompt({ icon, title, description, actionLabel, onActi
           className="rounded-full shrink-0 gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
           onClick={onAction}
         >
-          <span className="hidden sm:inline">{actionLabel}</span>
+          <span className="hidden sm:inline">{t(actionLabel)}</span>
           <ChevronRight className="size-3.5" />
         </Button>
       </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { createDiscordSession, discordAuthEnabled, discordCookieNames, discordSessionTtlSeconds } from '@/lib/discord-auth'
+import { withErrors } from '@/lib/api'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,7 @@ function returnHome(request: NextRequest, error?: string) {
   return NextResponse.redirect(url)
 }
 
-export async function GET(request: NextRequest) {
+export const GET = withErrors(async (request: NextRequest) => {
   const responseError = () => {
     const response = returnHome(request, 'login-error')
     response.cookies.delete(discordCookieNames.state)
@@ -92,4 +93,4 @@ export async function GET(request: NextRequest) {
   } catch {
     return responseError()
   }
-}
+})

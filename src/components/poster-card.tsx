@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { Play, Plus, Star, Check } from 'lucide-react'
+import { Play, Plus, Star, Check, Crown } from 'lucide-react'
 import { useState, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,8 @@ import { toast } from 'sonner'
 import { useUIStore } from '@/lib/store'
 import { TitleHover } from '@/components/title-hover'
 import { useTilt } from '@/hooks/use-tilt'
+import { getPremiumTitle } from '@/lib/premium-titles'
+import { useLanguage } from '@/lib/i18n'
 
 interface PosterCardProps {
   id: number
@@ -41,13 +43,16 @@ export function PosterCard({
   isNew,
   size = 'md',
 }: PosterCardProps) {
+  const { t } = useLanguage()
   const [imgLoaded, setImgLoaded] = useState(false)
+  const [imgFailed, setImgFailed] = useState(false)
   const tiltRef = useTilt<HTMLDivElement>(6)
   const qc = useQueryClient()
   const openTitleDetail = useUIStore(s => s.openTitleDetail)
   const openPlayer = useUIStore(s => s.openPlayer)
   const watchlistIds = useUIStore(s => s.watchlistIds)
   const setWatchlistIds = useUIStore(s => s.setWatchlistIds)
+  const isPremiumTitle = Boolean(getPremiumTitle(type, id))
 
   // Read from shared store (synced once by useWatchlistSync in AppShell)
   const watchlistKey = `${type}:${id}`
@@ -121,8 +126,8 @@ export function PosterCard({
       )}
     >
       <div className="aspect-poster relative bg-muted overflow-hidden">
-        {!imgLoaded && <div className="absolute inset-0 shimmer" />}
-        {posterPath ? (
+        {posterPath && !imgLoaded && !imgFailed && <div className="absolute inset-0 shimmer" />}
+        {posterPath && !imgFailed ? (
           <Image
             src={posterPath}
             alt={title}
@@ -134,6 +139,7 @@ export function PosterCard({
               imgLoaded ? 'opacity-100' : 'opacity-0'
             )}
             onLoad={() => setImgLoaded(true)}
+            onError={() => setImgFailed(true)}
             unoptimized
           />
         ) : (
@@ -163,16 +169,26 @@ export function PosterCard({
           </div>
         )}
 
+        {isPremiumTitle && (
+          <div
+            title={t('Título disponível no acesso Premium')}
+            aria-label={t('Título disponível no acesso Premium')}
+            className="absolute top-2 right-12 inline-flex items-center gap-1 rounded-md border border-primary/40 bg-black/75 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-primary shadow-sm backdrop-blur-md pointer-events-none"
+          >
+            <Crown className="size-3" aria-hidden="true" />{t('Premium')}
+          </div>
+        )}
+
         {/* Top-right watchlist toggle (real button, not nested) */}
         <button
           type="button"
           onClick={toggleList}
           className={cn(
-            'absolute top-2 right-2 size-8 rounded-full flex items-center justify-center z-10',
+            'absolute top-2 right-2 size-8 [@media(hover:none)]:size-10 rounded-full flex items-center justify-center z-10',
             'backdrop-blur-md transition-all duration-200',
             inList
               ? 'bg-primary/90 opacity-100 hover:bg-primary'
-              : 'bg-black/50 opacity-0 group-hover:opacity-100 hover:bg-black/80',
+              : 'bg-black/50 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-black/80',
             'hover:scale-110 active:scale-90',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
           )}

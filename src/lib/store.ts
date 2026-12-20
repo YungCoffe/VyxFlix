@@ -54,6 +54,7 @@ export interface BrowseFilters {
   genre?: number
   year?: number
   rating?: number
+  language?: string
   sort: string
 }
 

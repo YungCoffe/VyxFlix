@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { DEBRID_PROVIDERS, SCRAPER_TYPES, EMBED_SOURCES } from '@/lib/sources'
 import { revealChildren } from '@/lib/motion'
+import { useLanguage } from '@/lib/i18n'
 
 type Tab = 'sources' | 'debrid' | 'scrapers' | 'preferences' | 'data'
 
@@ -25,56 +26,107 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
   { key: 'preferences', label: 'Preferences', icon: Sliders },
   { key: 'data', label: 'Data', icon: Database },
 ]
+const ADVANCED_TABS = TABS.filter(t => t.key !== 'preferences' && t.key !== 'scrapers' && t.key !== 'data')
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function SettingsSheet() {
+  const { language } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
   const open = useUIStore(s => s.settingsOpen)
   const setOpen = useUIStore(s => s.setSettingsOpen)
   const tab = useUIStore(s => s.settingsTab)
   const setTab = useUIStore(s => s.setSettingsTab)
   const discordStatus = useUIStore(s => s.discordStatus)
   const contentRef = useRef<HTMLDivElement>(null)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const canAccessAdvanced = discordStatus.authenticated && discordStatus.premium
+  const activeTab = tab === 'data' ? 'data' : canAccessAdvanced && advancedOpen && (tab === 'sources' || tab === 'debrid') ? tab : 'preferences'
 
   useEffect(() => {
     if (open && contentRef.current) revealChildren(contentRef.current, { y: 12, staggerMs: 50 })
-  }, [open, tab])
+  }, [open, activeTab])
+
+  useEffect(() => {
+    if (!canAccessAdvanced) setAdvancedOpen(false)
+  }, [canAccessAdvanced])
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={nextOpen => {
+      if (nextOpen) setAdvancedOpen(false)
+      setOpen(nextOpen)
+    }}>
       <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col glass-strong border border-border/60 rounded-l-3xl">
         <SheetHeader className="px-6 py-4 border-b border-border/60 shrink-0">
           <SheetTitle className="flex items-center gap-2">
             <Sliders className="size-5 text-primary" />
-            Settings &amp; Configuration
+            {text('Configurações e ajustes', 'Settings & Configuration')}
           </SheetTitle>
         </SheetHeader>
 
-        {/* Tab strip */}
-        <div className="flex items-center gap-1 px-3 py-2 border-b border-border/60 overflow-x-auto scrollbar-hide shrink-0">
-          {TABS.map(t => (
+        <div className="px-3 py-2 border-b border-border/60 shrink-0">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
             <Button
-              key={t.key}
               variant="ghost"
               size="sm"
-              className={cn(
-                `rounded-full px-3 h-8 text-body-sm gap-1.5 shrink-0 ${focusRing}`,
-                tab === t.key ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
-              )}
-              onClick={() => setTab(t.key)}
+              className={cn(`rounded-full px-3 h-8 text-body-sm gap-1.5 shrink-0 ${focusRing}`, activeTab === 'preferences' && 'bg-primary/10 text-primary')}
+              onClick={() => setTab('preferences')}
             >
-              <t.icon className="size-4" />
-              {t.label}
+              <Sliders className="size-4" />
+              {text('Preferências pessoais', 'Personal preferences')}
             </Button>
-          ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(`rounded-full px-3 h-8 text-body-sm gap-1.5 shrink-0 ${focusRing}`, activeTab === 'data' && 'bg-primary/10 text-primary')}
+              onClick={() => setTab('data')}
+            >
+              <Database className="size-4" />
+              {text('Meus dados', 'My data')}
+            </Button>
+            {canAccessAdvanced && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={advancedOpen}
+                className={cn(`rounded-full px-3 h-8 text-body-sm gap-1.5 shrink-0 ${focusRing}`, activeTab !== 'preferences' && 'bg-primary/10 text-primary')}
+                onClick={() => setAdvancedOpen(value => !value)}
+              >
+                <Shield className="size-4" />
+                {text('Avançado', 'Advanced')}
+                <ChevronDown className={cn('size-3.5 transition-transform', advancedOpen && 'rotate-180')} />
+              </Button>
+            )}
+          </div>
+          {canAccessAdvanced && advancedOpen && (
+            <div className="mt-2 rounded-xl border border-border/60 bg-card/40 p-2">
+              <p className="px-2 pb-1 text-xs text-muted-foreground">{text('Configurações avançadas e integrações', 'Advanced settings and integrations')}</p>
+              <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+                {ADVANCED_TABS.map(t => (
+                  <Button
+                    key={t.key}
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                      `rounded-full px-3 h-8 text-body-sm gap-1.5 shrink-0 ${focusRing}`,
+                      activeTab === t.key ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                    onClick={() => setTab(t.key)}
+                  >
+                    <t.icon className="size-4" />
+                    {t.key === 'sources' ? text('Fontes', 'Sources') : t.key === 'debrid' ? 'Debrid' : t.key === 'scrapers' ? 'Scrapers' : t.key === 'data' ? text('Dados', 'Data') : t.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto">
           <div ref={contentRef} className="p-6">
-            {tab === 'sources' && <SourcesTab />}
-            {tab === 'debrid' && (discordStatus.premium ? <DebridTab /> : <PremiumSettingsNotice feature="serviços Debrid" />)}
-            {tab === 'scrapers' && (discordStatus.premium ? <ScrapersTab /> : <PremiumSettingsNotice feature="endpoints pessoais" />)}
-            {tab === 'preferences' && <PreferencesTab />}
-            {tab === 'data' && <DataTab />}
+            {activeTab === 'sources' && canAccessAdvanced && <SourcesTab />}
+            {activeTab === 'debrid' && canAccessAdvanced && <DebridTab />}
+            {activeTab === 'preferences' && <PreferencesTab />}
+            {activeTab === 'data' && <DataTab />}
           </div>
         </div>
       </SheetContent>
@@ -85,8 +137,10 @@ export function SettingsSheet() {
 // ============= Sources Tab =============
 
 function SourcesTab() {
+  const { language } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
   const discordStatus = useUIStore(s => s.discordStatus)
-  const isPremium = discordStatus.premium
+  const isPremium = discordStatus.authenticated && discordStatus.premium
   const { data, isLoading } = useQuery({
     queryKey: ['sources'],
     queryFn: async () => {
@@ -101,7 +155,7 @@ function SourcesTab() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-h4 font-semibold mb-1">Embed Sources</h3>
+        <h3 className="text-h4 font-semibold mb-1">{text('Players incorporados', 'Embed Sources')}</h3>
         <p className="text-body-sm text-muted-foreground mb-4">
           {isPremium ? 'Players externos autorizados. Escolha os que funcionam melhor para você.' : 'O plano grátis inclui o player principal. O cargo Premium do Discord libera os demais players.'}
         </p>
@@ -123,7 +177,7 @@ function SourcesTab() {
 
       {isPremium ? (
         <div>
-          <h3 className="text-h4 font-semibold mb-1">Custom Sources</h3>
+          <h3 className="text-h4 font-semibold mb-1">{text('Fontes personalizadas', 'Custom Sources')}</h3>
           <p className="text-body-sm text-muted-foreground mb-4">
             Add your own embed endpoints. Use <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">{'{tmdb_id}'}</code>, <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">{'{imdb_id}'}</code>, <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">{'{season}'}</code>, <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">{'{episode}'}</code> as placeholders.
           </p>
@@ -362,6 +416,8 @@ function CustomSourceRow({ source }: { source: any }) {
 // ============= Debrid Tab =============
 
 function DebridTab() {
+  const { language } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
   const { data, isLoading } = useQuery({
     queryKey: ['debrid'],
     queryFn: async () => {
@@ -376,7 +432,7 @@ function DebridTab() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-h4 font-semibold mb-1">Debrid Providers</h3>
+        <h3 className="text-h4 font-semibold mb-1">{text('Provedores Debrid', 'Debrid Providers')}</h3>
         <p className="text-body-sm text-muted-foreground mb-4">
           Cloud storage services provide high-speed HTTP streaming from your personal storage. Add your API key to stream your media library.
         </p>
@@ -391,7 +447,7 @@ function DebridTab() {
       )}
 
       <div>
-        <h4 className="text-body font-semibold mb-3">Add a provider</h4>
+        <h4 className="text-body font-semibold mb-3">{text('Adicionar um provedor', 'Add a provider')}</h4>
         <div className="space-y-2">
           {data?.providers?.map((p: any) => (
             <DebridProviderRow key={p.key} provider={p} />
@@ -403,7 +459,7 @@ function DebridTab() {
         <div className="flex gap-3">
           <AlertTriangle className="size-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-body-sm">
-            <p className="font-medium text-amber-600 dark:text-amber-400 mb-1">Security note</p>
+            <p className="font-medium text-amber-600 dark:text-amber-400 mb-1">{text('Segurança', 'Security note')}</p>
             <p className="text-muted-foreground">
               API keys are encrypted (AES-256-GCM) before storage and never sent to the client.
               They are decrypted only server-side at call time.
@@ -734,118 +790,47 @@ function ScraperForm() {
 // ============= Preferences Tab =============
 
 function PreferencesTab() {
-  const qc = useQueryClient()
-  const { data, isLoading } = useQuery({
+  const { language, setLanguage } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['settings'],
     queryFn: async () => {
       const res = await fetch('/api/settings')
-      if (!res.ok) throw new Error()
+      if (!res.ok) throw new Error('Settings unavailable')
       return res.json()
     },
   })
-  const settings = data?.settings
-
-  const update = useMutation({
-    mutationFn: async (patch: any) => {
-      const res = await fetch('/api/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) })
-      if (!res.ok) throw new Error()
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
-  })
-
-  if (isLoading || !settings) return <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-12 rounded-xl shimmer" />)}</div>
-
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-h4 font-semibold mb-4">Playback</h3>
+        <h3 className="text-h4 font-semibold mb-4">{text('Preferências pessoais', 'Personal preferences')}</h3>
         <div className="space-y-3">
-          <PrefRow label="Auto-play next episode" desc="Automatically play the next episode when one ends.">
-            <Switch checked={settings.autoNext} onCheckedChange={v => update.mutate({ autoNext: v })} className={focusRing} />
+          <PrefRow label={text('Idioma da interface', 'Interface language')} desc={text('Escolha o idioma dos menus principais.', 'Choose the language of the main menus.')}>
+            <select
+              value={language}
+              onChange={event => setLanguage(event.target.value as 'pt-BR' | 'en')}
+              aria-label={text('Idioma da interface', 'Interface language')}
+              className={`max-w-36 rounded-md border border-border bg-background px-2 py-2 text-sm ${focusRing}`}
+            >
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="en">English</option>
+            </select>
           </PrefRow>
-          <PrefRow label="Skip intros" desc="Skip detected intro sequences when available.">
-            <Switch checked={settings.skipIntro} onCheckedChange={v => update.mutate({ skipIntro: v })} className={focusRing} />
-          </PrefRow>
-          <PrefRow label="Default quality" desc="Preferred video quality for sources that support it.">
-            <Select value={settings.defaultQuality} onValueChange={v => update.mutate({ defaultQuality: v })}>
-              <SelectTrigger className={`w-32 ${focusRing}`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">Auto</SelectItem>
-                <SelectItem value="360">360p</SelectItem>
-                <SelectItem value="480">480p</SelectItem>
-                <SelectItem value="720">720p</SelectItem>
-                <SelectItem value="1080">1080p</SelectItem>
-                <SelectItem value="4k">4K</SelectItem>
-              </SelectContent>
-            </Select>
-          </PrefRow>
-          <PrefRow label="Volume" desc={`Default volume: ${settings.volume}%`}>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={settings.volume}
-              onChange={e => update.mutate({ volume: parseInt(e.target.value) })}
-              className={`w-32 accent-primary ${focusRing}`}
-            />
-          </PrefRow>
-          <PrefRow label="Playback speed" desc={`${settings.playbackSpeed}× speed`}>
-            <Select value={String(settings.playbackSpeed)} onValueChange={v => update.mutate({ playbackSpeed: parseFloat(v) })}>
-              <SelectTrigger className={`w-32 ${focusRing}`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0.5">0.5×</SelectItem>
-                <SelectItem value="0.75">0.75×</SelectItem>
-                <SelectItem value="1">1×</SelectItem>
-                <SelectItem value="1.25">1.25×</SelectItem>
-                <SelectItem value="1.5">1.5×</SelectItem>
-                <SelectItem value="2">2×</SelectItem>
-              </SelectContent>
-            </Select>
-          </PrefRow>
+          {isLoading ? <div className="h-16 rounded-xl shimmer" /> : isError ? (
+            <Button variant="outline" onClick={() => void refetch()}>{text('Tentar carregar o perfil novamente', 'Retry loading profile')}</Button>
+          ) : (
+            <PrefRow label={text('Nome do perfil', 'Profile name')} desc={text('Nome exibido neste perfil.', 'Name shown on this profile.')}>
+              <ProfileNameInput initial={data?.user?.name} />
+            </PrefRow>
+          )}
         </div>
       </div>
-
-      <div>
-        <h3 className="text-h4 font-semibold mb-4">Appearance</h3>
-        <div className="space-y-3">
-          <PrefRow label="Theme" desc="Default color scheme.">
-            <Select value={settings.theme} onValueChange={v => update.mutate({ theme: v })}>
-              <SelectTrigger className={`w-32 ${focusRing}`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="dark">Dark</SelectItem>
-                <SelectItem value="light">Light</SelectItem>
-                <SelectItem value="system">System</SelectItem>
-              </SelectContent>
-            </Select>
-          </PrefRow>
-          <PrefRow label="Region" desc="TMDB content region for availability.">
-            <Select value={settings.region} onValueChange={v => update.mutate({ region: v })}>
-              <SelectTrigger className={`w-32 ${focusRing}`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="US">United States</SelectItem>
-                <SelectItem value="IN">India</SelectItem>
-                <SelectItem value="GB">United Kingdom</SelectItem>
-                <SelectItem value="CA">Canada</SelectItem>
-                <SelectItem value="AU">Australia</SelectItem>
-                <SelectItem value="DE">Germany</SelectItem>
-                <SelectItem value="JP">Japan</SelectItem>
-                <SelectItem value="KR">South Korea</SelectItem>
-              </SelectContent>
-            </Select>
-          </PrefRow>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-h4 font-semibold mb-4">Profile</h3>
-        <PrefRow label="Profile name" desc="Display name for your local profile.">
-          <ProfileNameInput initial={data?.user?.name} />
-        </PrefRow>
-      </div>
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        {text('Para mudar áudio, legendas, qualidade ou volume, use os controles do player quando essas opções estiverem disponíveis.', 'To change audio, subtitles, quality, or volume, use the player controls when those options are available.')}
+      </p>
     </div>
   )
 }
-
 function PrefRow({ label, desc, children }: { label: string; desc: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 p-3 rounded-xl border border-border/60 bg-card/40">
@@ -859,21 +844,25 @@ function PrefRow({ label, desc, children }: { label: string; desc: string; child
 }
 
 function ProfileNameInput({ initial }: { initial?: string }) {
-  const [name, setName] = useState(initial ?? 'Viewer')
+  const { language } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
+  const [name, setName] = useState(initial ?? (language === 'en' ? 'Viewer' : 'Visitante'))
   const qc = useQueryClient()
   const save = useMutation({
     mutationFn: async () => {
-      await fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+      const response = await fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+      if (!response.ok) throw new Error('Could not update profile')
     },
     onSuccess: () => {
-      toast.success('Profile name updated')
+      toast.success(text('Nome do perfil atualizado', 'Profile name updated'))
       qc.invalidateQueries({ queryKey: ['settings'] })
     },
+    onError: () => toast.error(text('Não foi possível salvar o nome', 'Could not save the name')),
   })
   return (
     <div className="flex gap-2">
       <Input value={name} onChange={e => setName(e.target.value)} className={`w-32 ${focusRing}`} />
-      <Button size="sm" className={`rounded-full ${focusRing}`} disabled={save.isPending} onClick={() => save.mutate()}>Save</Button>
+      <Button size="sm" className={`rounded-full ${focusRing}`} disabled={save.isPending} onClick={() => save.mutate()}>{text('Salvar', 'Save')}</Button>
     </div>
   )
 }
@@ -1131,161 +1120,48 @@ function WatchlistItem({ item }: { item: any }) {
 // ============= Data Tab =============
 
 function DataTab() {
+  const { language } = useLanguage()
+  const text = (pt: string, en: string) => language === 'en' ? en : pt
   const qc = useQueryClient()
-  const [localStorageData, setLocalStorageData] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
 
-  // Fetch localStorage on mount
-  useState(() => {
-    const data: Record<string, string> = {}
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (key) {
-        const value = localStorage.getItem(key) ?? ''
-        data[key] = value.length > 100 ? value.slice(0, 100) + '...' : value
-      }
+  const clear = async (type: 'watchlist' | 'history') => {
+    const confirmed = window.confirm(type === 'watchlist'
+      ? text('Apagar todos os títulos da sua lista?', 'Remove every title from your watchlist?')
+      : text('Apagar seu progresso em Continuar assistindo?', 'Clear your Continue watching progress?'))
+    if (!confirmed) return
+    setBusy(true)
+    try {
+      const endpoint = type === 'watchlist' ? '/api/watchlist?all=1' : '/api/history'
+      const response = await fetch(endpoint, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Could not clear data')
+      toast.success(type === 'watchlist'
+        ? text('Lista para assistir limpa', 'Watchlist cleared')
+        : text('Progresso removido', 'Progress cleared'))
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: [type] }),
+        qc.invalidateQueries({ queryKey: ['home'] }),
+      ])
+    } catch {
+      toast.error(text('Não foi possível apagar os dados. Tente novamente.', 'Could not clear the data. Please try again.'))
+    } finally {
+      setBusy(false)
     }
-    setLocalStorageData(data)
-  })
-
-  const refreshData = () => {
-    const data: Record<string, string> = {}
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (key) {
-        const value = localStorage.getItem(key) ?? ''
-        data[key] = value.length > 100 ? value.slice(0, 100) + '...' : value
-      }
-    }
-    setLocalStorageData(data)
   }
-
-  const clearLocalStorage = () => {
-    localStorage.clear()
-    toast.success('Local storage cleared')
-    refreshData()
-    qc.invalidateQueries()
-  }
-
-  const clearWatchlist = async () => {
-    const res = await fetch('/api/watchlist')
-    const data = await res.json()
-    for (const item of data.items || []) {
-      await fetch(`/api/watchlist?mediaType=${item.mediaType}&tmdbId=${item.tmdbId}`, { method: 'DELETE' })
-    }
-    toast.success('Watchlist cleared')
-    qc.invalidateQueries({ queryKey: ['watchlist'] })
-    qc.invalidateQueries({ queryKey: ['home'] })
-  }
-
-  const clearHistory = async () => {
-    await fetch('/api/history', { method: 'DELETE' })
-    toast.success('History cleared')
-    qc.invalidateQueries({ queryKey: ['history'] })
-    qc.invalidateQueries({ queryKey: ['home'] })
-  }
-
-  const clearAllData = async () => {
-    await clearWatchlist()
-    await clearHistory()
-    localStorage.clear()
-    toast.success('All data cleared')
-    refreshData()
-    qc.invalidateQueries()
-  }
-
-  const storageKeys = Object.keys(localStorageData)
-  const storageSize = JSON.stringify(localStorageData).length
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-h4 font-semibold mb-1">Local Data</h3>
-        <p className="text-body-sm text-muted-foreground mb-4">
-          Manage your local storage, watch history, and watchlist data.
-        </p>
+        <h3 className="text-h4 font-semibold mb-1">{text('Meus dados', 'My data')}</h3>
+        <p className="text-body-sm text-muted-foreground">{text('Gerencie sua lista e seu progresso neste perfil.', 'Manage the watchlist and progress for this profile.')}</p>
       </div>
-
-      {/* Storage overview */}
-      <div className="p-4 rounded-xl border border-border/60 bg-card/60">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Database className="size-4 text-primary" />
-            <span className="font-medium text-body-sm">Browser Storage</span>
-          </div>
-          <Badge variant="secondary" className="rounded-full">{storageKeys.length} keys {storageSize} bytes</Badge>
-        </div>
-        {storageKeys.length > 0 ? (
-          <div className="space-y-1.5 max-h-40 overflow-y-auto">
-            {storageKeys.map(key => (
-              <div key={key} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted/30">
-                <span className="text-xs font-mono text-muted-foreground truncate">{key}</span>
-                <span className="text-xs text-muted-foreground/70 truncate max-w-[200px]">{localStorageData[key]}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">No local storage data</p>
-        )}
-      </div>
-
-      {/* Clear options */}
       <div className="space-y-2">
-        <h4 className="text-body font-semibold mb-2">Clear Data</h4>
-
-        <button
-          onClick={clearWatchlist}
-          className={`w-full flex items-center justify-between p-3 rounded-xl border border-border/60 bg-card/60 hover:bg-card text-left ${focusRing}`}
-        >
-          <div className="flex items-center gap-2">
-            <Bookmark className="size-4 text-primary" />
-            <span className="text-body-sm font-medium">Clear Watchlist</span>
-          </div>
-          <Trash2 className="size-4 text-muted-foreground" />
-        </button>
-
-        <button
-          onClick={clearHistory}
-          className={`w-full flex items-center justify-between p-3 rounded-xl border border-border/60 bg-card/60 hover:bg-card text-left ${focusRing}`}
-        >
-          <div className="flex items-center gap-2">
-            <History className="size-4 text-accent" />
-            <span className="text-body-sm font-medium">Clear Watch History</span>
-          </div>
-          <Trash2 className="size-4 text-muted-foreground" />
-        </button>
-
-        <button
-          onClick={clearLocalStorage}
-          className={`w-full flex items-center justify-between p-3 rounded-xl border border-border/60 bg-card/60 hover:bg-card text-left ${focusRing}`}
-        >
-          <div className="flex items-center gap-2">
-            <Database className="size-4 text-muted-foreground" />
-            <span className="text-body-sm font-medium">Clear Browser Storage</span>
-          </div>
-          <Trash2 className="size-4 text-muted-foreground" />
-        </button>
-      </div>
-
-      {/* Nuclear option */}
-      <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/5">
-        <div className="flex items-start gap-3">
-          <Alert className="size-5 text-destructive shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <p className="font-medium text-destructive mb-1">Clear All Data</p>
-            <p className="text-xs text-muted-foreground mb-3">
-              Removes all watchlist items, watch history, browser storage, and cached data. This cannot be undone.
-            </p>
-            <Button
-              size="sm"
-              variant="destructive"
-              className={`rounded-full ${focusRing}`}
-              onClick={clearAllData}
-            >
-              <Trash2 className="size-3.5 mr-1" />
-              Clear Everything
-            </Button>
-          </div>
-        </div>
+        <Button variant="outline" disabled={busy} onClick={() => void clear('watchlist')} className="w-full justify-start rounded-xl">
+          <Bookmark className="size-4 mr-2" />{text('Limpar lista para assistir', 'Clear watchlist')}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => void clear('history')} className="w-full justify-start rounded-xl">
+          <History className="size-4 mr-2" />{text('Limpar Continuar assistindo', 'Clear Continue watching')}
+        </Button>
       </div>
     </div>
   )

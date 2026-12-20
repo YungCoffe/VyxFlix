@@ -7,6 +7,12 @@ import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
 
+const preferencesSelect = {
+  preferredSource: true, autoNext: true, defaultQuality: true, theme: true,
+  preferredDebrid: true, region: true, showAdult: true, volume: true,
+  playbackSpeed: true, skipIntro: true,
+} as const
+
 const UpdateSchema = z.object({
   preferredSource: z.string().optional(),
   autoNext: z.boolean().optional(),
@@ -30,9 +36,10 @@ export const GET = withErrors(async (req: Request) => {
     where: { userId: user.id },
     create: { userId: user.id },
     update: {},
-    include: { user: { select: { name: true, avatarUrl: true } } },
+    select: { ...preferencesSelect, user: { select: { name: true, avatarUrl: true } } },
   })
-  return ok({ settings, user: { id: user.id, name: settings.user.name, avatarUrl: settings.user.avatarUrl } })
+  const { user: profile, ...preferences } = settings
+  return ok({ settings: preferences, user: profile })
 })
 
 export const PATCH = withErrors(async (req: Request) => {
@@ -49,6 +56,7 @@ export const PATCH = withErrors(async (req: Request) => {
     where: { userId: user.id },
     create: { userId: user.id, ...parsed.data },
     update: parsed.data,
+    select: preferencesSelect,
   })
   return ok({ settings })
 })

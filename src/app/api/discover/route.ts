@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import { discover } from '@/lib/tmdb'
 import { withErrors, ok, validate } from '@/lib/api'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { z } from 'zod'
@@ -35,34 +34,6 @@ export const GET = withErrors(async (req: Request) => {
   })
   if (!parsed.ok) return parsed.response
 
-  const { type, page, genres: g, year, rating, sort, country, language } = parsed.data
-
-  const data = await discover({
-    mediaType: type,
-    page,
-    withGenres: g ? g.split(',').map(n => parseInt(n, 10)).filter(Boolean) : undefined,
-    year,
-    voteAverageGte: rating,
-    sortBy: sort,
-    withOriginCountry: country,
-    withOriginalLanguage: language,
-  })
-
-  const map = (m: any) => ({
-    id: m.id,
-    type,
-    title: m.title || m.name || 'Untitled',
-    posterPath: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : null,
-    backdropPath: m.backdrop_path ? `https://image.tmdb.org/t/p/w780${m.backdrop_path}` : null,
-    year: (m.release_date || m.first_air_date || '').slice(0, 4),
-    rating: m.vote_average ?? 0,
-    overview: m.overview ?? '',
-  })
-
-  return ok({
-    page: data.page,
-    totalPages: data.total_pages,
-    totalResults: data.total_results,
-    results: data.results.map(map),
-  })
+  // No generic TMDB discovery is exposed in the PT-BR-only preview.
+  return ok({ page: 1, totalPages: 0, totalResults: 0, results: [] })
 })
