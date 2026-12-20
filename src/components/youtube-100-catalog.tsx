@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import catalogJson from '../../output/vyx-100-embed.json'
+import catalogPart1 from '../../output/vyx-100-embed-01.json'
+import catalogPart2 from '../../output/vyx-100-embed-02.json'
+import catalogPart3 from '../../output/vyx-100-embed-03.json'
+import catalogPart4 from '../../output/vyx-100-embed-04.json'
 import { ChevronLeft, ChevronRight, Play, Search, X } from 'lucide-react'
 
 type Candidate = {
@@ -15,7 +18,7 @@ type Candidate = {
 
 const PAGE_SIZE = 12
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/
-const rawCandidates = catalogJson as Candidate[]
+const rawCandidates = [...catalogPart1, ...catalogPart2, ...catalogPart3, ...catalogPart4] as Candidate[]
 
 function isCandidate(item: Candidate): boolean {
   return Boolean(
