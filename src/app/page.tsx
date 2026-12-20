@@ -15,6 +15,7 @@ import { CompassMark } from '@/components/compass-mark'
 import { CompassLoader } from '@/components/compass-loader'
 import { OfficialCatalogRow } from '@/components/official-catalog-row'
 import { VerifiedCatalogExpansion } from '@/components/verified-catalog-expansion'
+import { YouTube100Catalog } from '@/components/youtube-100-catalog'
 
 interface HomeData {
   hero: HeroSlide[]
@@ -63,6 +64,7 @@ export default function Home() {
         <div className="space-y-10 py-10">
           <OfficialCatalogRow />
           <VerifiedCatalogExpansion />
+          <YouTube100Catalog />
           {[1, 2, 3].map(i => (
             <div key={i}>
               <div className="h-7 w-48 rounded shimmer mb-4 mx-4 sm:mx-6 lg:mx-8" />
@@ -103,6 +105,7 @@ export default function Home() {
         </div>
         <OfficialCatalogRow />
         <VerifiedCatalogExpansion />
+        <YouTube100Catalog />
       </div>
     )
   }
@@ -201,6 +204,7 @@ export default function Home() {
 
         <OfficialCatalogRow />
         <VerifiedCatalogExpansion />
+        <YouTube100Catalog />
 
         {/* Trending People */}
         {data.trendingPeople && data.trendingPeople.length > 0 && (
