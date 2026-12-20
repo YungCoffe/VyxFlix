@@ -13,6 +13,8 @@ import { EmptyStatePrompt } from '@/components/empty-state-prompt'
 import { prefersReducedMotion } from '@/lib/motion'
 import { CompassMark } from '@/components/compass-mark'
 import { CompassLoader } from '@/components/compass-loader'
+import { OfficialCatalogRow } from '@/components/official-catalog-row'
+import { VerifiedCatalogExpansion } from '@/components/verified-catalog-expansion'
 
 interface HomeData {
   hero: HeroSlide[]
@@ -59,6 +61,8 @@ export default function Home() {
           </div>
         </div>
         <div className="space-y-10 py-10">
+          <OfficialCatalogRow />
+          <VerifiedCatalogExpansion />
           {[1, 2, 3].map(i => (
             <div key={i}>
               <div className="h-7 w-48 rounded shimmer mb-4 mx-4 sm:mx-6 lg:mx-8" />
@@ -82,19 +86,23 @@ export default function Home() {
 
   if (error || !data) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="text-center max-w-md flex flex-col items-center gap-4">
-          <CompassLoader status={false} />
-          <div>
-            <h2 className="text-h3 font-display font-semibold mb-2">Não foi possível carregar a página</h2>
-            <p className="text-muted-foreground mb-4">
-              Não foi possível acessar o TMDB. Verifique sua conexão e tente novamente.
-            </p>
-            <Button onClick={() => window.location.reload()} className="rounded-full">
-              Tentar novamente
-            </Button>
+      <div className="flex-1 space-y-10 py-10">
+        <div className="flex items-center justify-center p-8">
+          <div className="text-center max-w-md flex flex-col items-center gap-4">
+            <CompassLoader status={false} />
+            <div>
+              <h2 className="text-h3 font-display font-semibold mb-2">Não foi possível carregar a página</h2>
+              <p className="text-muted-foreground mb-4">
+                Não foi possível acessar o TMDB. Verifique sua conexão e tente novamente.
+              </p>
+              <Button onClick={() => window.location.reload()} className="rounded-full">
+                Tentar novamente
+              </Button>
+            </div>
           </div>
         </div>
+        <OfficialCatalogRow />
+        <VerifiedCatalogExpansion />
       </div>
     )
   }
@@ -190,6 +198,9 @@ export default function Home() {
             sectionId="anime"
           />
         )}
+
+        <OfficialCatalogRow />
+        <VerifiedCatalogExpansion />
 
         {/* Trending People */}
         {data.trendingPeople && data.trendingPeople.length > 0 && (
