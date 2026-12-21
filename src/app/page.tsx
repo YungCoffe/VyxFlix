@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { OfficialDubbedContent } from '@/components/official-dubbed-content'
 import { OfficialCatalogRow } from '@/components/official-catalog-row'
 import { VerifiedCatalogExpansion } from '@/components/verified-catalog-expansion'
+import { AniListDiscovery } from '@/components/anilist-discovery'
 import { useLanguage } from '@/lib/i18n'
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
       <OfficialDubbedContent />
       <OfficialCatalogRow />
       <VerifiedCatalogExpansion />
+      <AniListDiscovery />
 
       <section
         aria-labelledby="premium-promotion-title"
