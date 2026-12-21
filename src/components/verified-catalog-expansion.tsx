@@ -12,19 +12,7 @@ type CatalogItem = {
 }
 
 const films: CatalogItem[] = [
-  { title: 'Betão Ronca Ferro', details: 'Anunciado como filme completo · 1h 43min 51s · áudio em português', source: 'Museu Mazzaropi — canal oficial', href: 'https://www.youtube.com/watch?v=mLczK9zHgVw' },
-  { title: 'Zé do Periquito', details: 'Anunciado como filme completo · 1h 27min 10s · áudio em português', source: 'Museu Mazzaropi — canal oficial', href: 'https://www.youtube.com/watch?v=UboKqML7Vwo' },
-  { title: 'Corgi: Top Dog', details: 'Anunciado como filme completo dublado · 1h 24min 31s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=RwsBU8YFw5E' },
-  { title: 'Playmobil: O Filme', details: 'Anunciado como filme completo dublado · 1h 38min 56s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=Pc2Itb1Wp7E' },
-  { title: 'Amigos Alienígenas', details: 'Anunciado como filme completo dublado · 1h 25min 42s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=MqiGr5cPP9o' },
-  { title: 'Para Sempre Natal', details: 'Anunciado como filme completo dublado · 1h 18min 46s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=R9Xvr7PwrP4' },
-  { title: 'A Garota Artificial', details: 'Anunciado como filme completo dublado · 1h 32min 54s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=uMwRS4Wbs1k' },
-  { title: 'A Cozinha do Amor', details: 'Anunciado como filme completo dublado · 1h 30min 09s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=69wDIzrJ3wo' },
-  { title: 'Viajantes Destemidos', details: 'Anunciado como filme completo dublado · 1h 34min 37s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=l-M1cW4R3mk' },
-  { title: 'Fora de Alcance', details: 'Anunciado como filme completo dublado · 1h 31min 07s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=nnePXc9oHsI' },
-  { title: 'O Piloto: Uma Batalha pela Sobrevivência', details: 'Anunciado como filme completo dublado · 1h 45min 16s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=jLu452tIIWg' },
-  { title: 'O Preço da Liberdade', details: 'Anunciado como filme completo dublado · 1h 39min 03s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=glCpzdwdTAQ' },
-  { title: 'Recém Chegada', details: 'Anunciado como filme completo dublado · 1h 36min 25s', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=AstJ6tlufhU' },
+  { title: 'Playmobil: O Filme', details: 'Filme completo · áudio e legendas em Português (Brasil) confirmados na ficha da Apple TV', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=Pc2Itb1Wp7E' },
 ]
 
 function getYouTubeVideoId(href: string): string | null {
@@ -77,7 +65,7 @@ function FilmCards({ items, onPlay }: { items: CatalogItem[]; onPlay: (item: Cat
           )
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">Os canais anunciam os títulos como completos e em português; o VyxFlix incorpora o player oficial e não hospeda os vídeos. Disponibilidade e faixas de áudio podem mudar na origem.</p>
+      <p className="text-xs text-muted-foreground">A ficha da Apple TV confirma áudio e legendas em português (Brasil); o vídeo completo incorporado é publicado pelo Filmelier TV BR. A disponibilidade pode mudar na origem.</p>
     </section>
   )
 }

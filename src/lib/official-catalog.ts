@@ -19,29 +19,11 @@ export interface OfficialCatalogItem {
 
 export const OFFICIAL_CATALOG: OfficialCatalogItem[] = [
   {
-    title: 'A Guerra dos Deuses (2022)',
-    kind: 'Filme',
-    platform: 'NetMovies',
-    duration: '2h 07min 39s',
-    language: 'A página oficial anuncia filme completo dublado em português; reprodução não testada.',
-    access: 'Grátis',
-    href: 'https://www.youtube.com/watch?v=ytAOeku1dow',
-  },
-  {
-    title: 'Tinha Que Ser Você (2008)',
-    kind: 'Filme',
-    platform: 'NetMovies',
-    duration: '1h 32min 42s',
-    language: 'A página oficial anuncia filme completo dublado em português; reprodução não testada.',
-    access: 'Grátis',
-    href: 'https://www.youtube.com/watch?v=Idc2_XP3fSU',
-  },
-  {
     title: 'Viagem ao Centro da Terra (Descent)',
     kind: 'Filme',
     platform: 'NetMovies',
     duration: '1h 29min 56s',
-    language: 'A página oficial anuncia filme completo dublado em português; reprodução não testada.',
+    language: 'A página oficial identifica o filme completo com #filmecompletodubladoemportuguês e #filmeemportuguês; reprodução não testada.',
     access: 'Grátis',
     href: 'https://www.youtube.com/watch?v=jqU7zumuop0',
   },
