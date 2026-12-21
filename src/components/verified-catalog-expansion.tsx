@@ -11,9 +11,7 @@ type CatalogItem = {
   href: string
 }
 
-const films: CatalogItem[] = [
-  { title: 'Playmobil: O Filme', details: 'Filme completo · áudio e legendas em Português (Brasil) confirmados na ficha da Apple TV', source: 'Filmelier TV BR — canal oficial', href: 'https://www.youtube.com/watch?v=Pc2Itb1Wp7E' },
-]
+const films: CatalogItem[] = []
 
 function getYouTubeVideoId(href: string): string | null {
   try {
@@ -65,7 +63,7 @@ function FilmCards({ items, onPlay }: { items: CatalogItem[]; onPlay: (item: Cat
           )
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">A ficha da Apple TV confirma áudio e legendas em português (Brasil); o vídeo completo incorporado é publicado pelo Filmelier TV BR. A disponibilidade pode mudar na origem.</p>
+      <p className="text-xs text-muted-foreground">A disponibilidade pode mudar na origem.</p>
     </section>
   )
 }
@@ -73,6 +71,8 @@ function FilmCards({ items, onPlay }: { items: CatalogItem[]; onPlay: (item: Cat
 export function VerifiedCatalogExpansion() {
   const [playing, setPlaying] = useState<CatalogItem | null>(null)
   const videoId = playing ? getYouTubeVideoId(playing.href) : null
+
+  if (films.length === 0) return null
 
   return (
     <>
