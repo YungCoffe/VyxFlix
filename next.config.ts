@@ -84,7 +84,7 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: https: blob:",
               "media-src 'self' https: blob:",
               // Allow frames only from the known streaming embed providers
-              `frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com ${embedFrameHosts.join(' ')}`,
+              `frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com ${embedFrameHosts.join(' ')}`,
               "connect-src 'self' https: wss:",
               "font-src 'self' data: https://fonts.gstatic.com",
               "object-src 'none'",

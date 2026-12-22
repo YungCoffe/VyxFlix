@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useLanguage } from '@/lib/i18n'
 import { VERIFIED_PTBR_CONTENT } from '@/lib/verified-ptbr-content'
+import { getVimeoEmbedUrl } from '@/lib/vimeo-embed'
 
 const LOCAL_PLAYERS: Record<string, { video: string; subtitle: string; language: string; mime?: string; crossOrigin?: 'anonymous' }> = {
   sintel: {
@@ -65,7 +66,7 @@ export function OfficialDubbedContent() {
   const [playingId, setPlayingId] = useState<string | null>(null)
   const playing = officialMedia.find(item => item.id === playingId)
   const playback = playingId ? LOCAL_PLAYERS[playingId] : undefined
-  const embeddedPlayback = playing && !playback ? getYouTubeEmbedUrl(playing.watchUrl) : null
+  const embeddedPlayback = playing && !playback ? getYouTubeEmbedUrl(playing.watchUrl) ?? getVimeoEmbedUrl(playing.watchUrl) : null
 
   return (
     <section
@@ -152,7 +153,7 @@ export function OfficialDubbedContent() {
                       <Button size="sm" className="rounded-full" onClick={() => setPlayingId(item.id)}>
                         <Play className="mr-1.5 size-4 fill-current" aria-hidden="true" />{english ? 'Watch with subtitles' : 'Assistir com legenda'}
                       </Button>
-                    ) : getYouTubeEmbedUrl(item.watchUrl) ? (
+                    ) : (getYouTubeEmbedUrl(item.watchUrl) ?? getVimeoEmbedUrl(item.watchUrl)) ? (
                       <Button size="sm" className="rounded-full" onClick={() => setPlayingId(item.id)}>
                         <Play className="mr-1.5 size-4 fill-current" aria-hidden="true" />{english ? 'Watch in VyxFlix' : 'Assistir no VyxFlix'}
                       </Button>
