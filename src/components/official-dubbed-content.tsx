@@ -20,11 +20,9 @@ const LOCAL_PLAYERS: Record<string, { video: string; subtitle: string; language:
     language: 'pt-BR',
   },
   'sprite-fright': {
-    video: 'https://upload.wikimedia.org/wikipedia/commons/7/76/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm',
-    subtitle: 'https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ASprite_Fright_-_Blender_Open_Movie-full_movie.webm&lang=pt&trackformat=vtt&origin=*',
+    video: 'https://video.blender.org/object-storage/web_videos/a69d68a5-a0e0-4a80-9d66-49f093c97aaf-804.mp4',
+    subtitle: '/subtitles/sprite-fright-pt-pt.vtt',
     language: 'pt-PT',
-    mime: 'video/webm',
-    crossOrigin: 'anonymous',
   },
 }
 
@@ -136,7 +134,7 @@ export function OfficialDubbedContent() {
                         {item.subtitleSourceUrl ? (
                           <a href={item.subtitleSourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{english ? item.subtitleSourceEn : item.subtitleSource}</a>
                         ) : (english ? item.subtitleSourceEn : item.subtitleSource)}
-                        {item.subtitleLicense && <>{' '}— {english ? item.subtitleLicenseEn : item.subtitleLicense}</>}
+                        {item.subtitleLicense && <>{' '}— {item.subtitleLicenseUrl ? <a href={item.subtitleLicenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{english ? item.subtitleLicenseEn : item.subtitleLicense}</a> : (english ? item.subtitleLicenseEn : item.subtitleLicense)}</>}
                       </p>
                     )}
                     <p>{english ? item.rightsNoteEn : item.rightsNote}</p>
