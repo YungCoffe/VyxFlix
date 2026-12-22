@@ -24,6 +24,13 @@ const LOCAL_PLAYERS: Record<string, { video: string; subtitle: string; language:
     subtitle: '/subtitles/sprite-fright-pt-pt.vtt',
     language: 'pt-PT',
   },
+  'labios-sem-beijos': {
+    video: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/L%C3%A1bios_sem_Beijos_%281930%29_-_Humberto_Mauro_-_Filme_Brasileiro_Completo.webm',
+    subtitle: '/subtitles/labios-sem-beijos-pt-br.vtt',
+    language: 'pt-BR',
+    mime: 'video/webm',
+    crossOrigin: 'anonymous',
+  },
 }
 
 function getYouTubeEmbedUrl(href: string): string | null {
