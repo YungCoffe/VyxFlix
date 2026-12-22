@@ -121,18 +121,21 @@ export function OfficialDubbedContent() {
                   <div className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                     <p>
                       <span className="font-semibold text-foreground/80">{t('Fonte')}:</span>{' '}
-                      {item.channel}
+                      <a href={item.channelUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{item.channel}</a>
                     </p>
                     <p>
                       <span className="font-semibold text-foreground/80">{t('Licença/direitos')}:</span>{' '}
-                      {english ? item.licenseEn : item.license}
-                      {item.licenseUrl && <>{' '}{english ? 'Terms are identified by the source.' : 'Os termos são identificados pela fonte.'}</>}
+                      {item.licenseUrl ? (
+                        <a href={item.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{english ? item.licenseEn : item.license}</a>
+                      ) : (english ? item.licenseEn : item.license)}
                     </p>
                     <p><span className="font-semibold text-foreground/80">{t('Crédito')}:</span> {english ? item.creditEn : item.credit}</p>
                     {item.subtitleSource && (
                       <p>
                         <span className="font-semibold text-foreground/80">{t('Legenda')}:</span>{' '}
-                        {english ? item.subtitleSourceEn : item.subtitleSource}
+                        {item.subtitleSourceUrl ? (
+                          <a href={item.subtitleSourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{english ? item.subtitleSourceEn : item.subtitleSource}</a>
+                        ) : (english ? item.subtitleSourceEn : item.subtitleSource)}
                         {item.subtitleLicense && <>{' '}— {english ? item.subtitleLicenseEn : item.subtitleLicense}</>}
                       </p>
                     )}
@@ -189,7 +192,7 @@ export function OfficialDubbedContent() {
             <p className="text-xs text-muted-foreground">{english ? playing.creditEn : playing.credit}</p>
             <p className="text-xs text-muted-foreground">{english ? playing.licenseEn : playing.license} · {playing.channel}</p>
             {playing.subtitleSource && <p className="text-xs text-muted-foreground">{t('Legenda')}: {english ? playing.subtitleSourceEn : playing.subtitleSource} · {english ? playing.subtitleLicenseEn : playing.subtitleLicense}</p>}
-            <p className="text-xs text-muted-foreground">{english ? 'Playback remains inside VyxFlix using the official embedded player.' : 'A reprodução permanece no VyxFlix pelo player oficial incorporado.'}</p>
+            <p className="text-xs text-muted-foreground">{playback ? (english ? 'Playback remains inside VyxFlix using video hosted by the source.' : 'A reprodução permanece no VyxFlix, usando o vídeo hospedado pela fonte.') : (english ? 'Playback remains inside VyxFlix using the official embedded player.' : 'A reprodução permanece no VyxFlix pelo player oficial incorporado.')}</p>
           </DialogContent>
         )}
       </Dialog>
