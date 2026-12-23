@@ -9,7 +9,7 @@ import { useLanguage } from '@/lib/i18n'
 import { VERIFIED_PTBR_CONTENT } from '@/lib/verified-ptbr-content'
 import { getVimeoEmbedUrl } from '@/lib/vimeo-embed'
 
-const LOCAL_PLAYERS: Record<string, { video: string; subtitle: string; language: string; mime?: string; crossOrigin?: 'anonymous' }> = {
+const LOCAL_PLAYERS: Record<string, { video: string; subtitle?: string; language?: string; mime?: string; crossOrigin?: 'anonymous' }> = {
   sintel: {
     video: 'https://video.blender.org/object-storage/web_videos/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40-720.mp4',
     subtitle: '/subtitles/sintel-pt.vtt',
@@ -31,6 +31,10 @@ const LOCAL_PLAYERS: Record<string, { video: string; subtitle: string; language:
     language: 'pt-BR',
     mime: 'video/webm',
     crossOrigin: 'anonymous',
+  },
+  'limite-1931': {
+    video: 'https://upload.wikimedia.org/wikipedia/commons/2/26/Limite_%281931%29.webm',
+    mime: 'video/webm',
   },
 }
 
@@ -151,7 +155,7 @@ export function OfficialDubbedContent() {
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                     {LOCAL_PLAYERS[item.id] ? (
                       <Button size="sm" className="rounded-full" onClick={() => setPlayingId(item.id)}>
-                        <Play className="mr-1.5 size-4 fill-current" aria-hidden="true" />{english ? 'Watch with subtitles' : 'Assistir com legenda'}
+                        <Play className="mr-1.5 size-4 fill-current" aria-hidden="true" />{english ? (LOCAL_PLAYERS[item.id]?.subtitle ? 'Watch with subtitles' : 'Watch in VyxFlix') : (LOCAL_PLAYERS[item.id]?.subtitle ? 'Assistir com legenda' : 'Assistir no VyxFlix')}
                       </Button>
                     ) : (getYouTubeEmbedUrl(item.watchUrl) ?? getVimeoEmbedUrl(item.watchUrl)) ? (
                       <Button size="sm" className="rounded-full" onClick={() => setPlayingId(item.id)}>
@@ -180,7 +184,9 @@ export function OfficialDubbedContent() {
             {playback ? (
               <video key={playing.id} controls playsInline preload="metadata" crossOrigin={playback.crossOrigin} className="aspect-video w-full rounded-lg bg-black">
                 <source src={playback.video} type={playback.mime ?? 'video/mp4'} />
-                <track kind="subtitles" src={playback.subtitle} srcLang={playback.language} label={english ? 'Portuguese' : 'Português'} default />
+                {playback.subtitle && playback.language && (
+                  <track kind="subtitles" src={playback.subtitle} srcLang={playback.language} label={english ? 'Portuguese' : 'Português'} default />
+                )}
                 {english ? 'Your browser cannot play this video.' : 'Seu navegador não consegue reproduzir este vídeo.'}
               </video>
             ) : embeddedPlayback ? (
