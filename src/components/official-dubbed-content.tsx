@@ -25,6 +25,9 @@ const LOCAL_PLAYERS: Record<string, { video: string; subtitle?: string; language
     subtitle: '/subtitles/sprite-fright-pt-pt.vtt',
     language: 'pt-PT',
   },
+  'cafune-2005': {
+    video: 'https://archive.org/download/Cafune/cafune-001.mp4',
+  },
   'labios-sem-beijos': {
     video: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/L%C3%A1bios_sem_Beijos_%281930%29_-_Humberto_Mauro_-_Filme_Brasileiro_Completo.webm',
     subtitle: '/subtitles/labios-sem-beijos-pt-br.vtt',
