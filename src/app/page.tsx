@@ -4,6 +4,7 @@ import { ArrowUpRight, Crown, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OfficialDubbedContent } from '@/components/official-dubbed-content'
 import { OfficialCatalogRow } from '@/components/official-catalog-row'
+import { LicensedSeriesRow } from '@/components/licensed-series-row'
 import { VerifiedCatalogExpansion } from '@/components/verified-catalog-expansion'
 import { useLanguage } from '@/lib/i18n'
 
@@ -14,6 +15,7 @@ export default function Home() {
     <div className="flex-1 space-y-10 py-8">
       <OfficialDubbedContent />
       <OfficialCatalogRow />
+      <LicensedSeriesRow />
       <VerifiedCatalogExpansion />
 
       <section
